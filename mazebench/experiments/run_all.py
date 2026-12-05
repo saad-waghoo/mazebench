@@ -25,6 +25,8 @@ def run(steps=STEPS, n_jobs=None, algos=None, progress=print):
     for step in steps:
         t0 = time.time()
         progress(f"===== {step} =====")
+        if algos and step in ("e2", "e4"):
+            progress(f"warning: --algos rewrites results/{step} with only {algos}; run without --algos for the full table")
         if step == "e1":
             from . import e1_reproduce
             e1_reproduce.run(progress=progress)
