@@ -9,3 +9,4 @@ dist/
 results/_scratch/
 results/**/*.pt
 *.db
+results/_logs/

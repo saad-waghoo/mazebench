@@ -1,0 +1,15 @@
+# E2: benchmark every algorithm on each maze; ranked tables.
+experiment: e2
+algos: [q_learning, sarsa, expected_sarsa, double_q, q_lambda, sarsa_lambda, dyna_q, dqn, double_dqn]
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+use_tuned_params: true        # results/tuning/best_params.yaml (tuned on DEV mazes only)
+eval_points: 50               # greedy-policy checkpoints per run
+mazes:
+  - {file: examples/original.txt, env_steps: 60000}
+  - {file: examples/original_slippery.json, env_steps: 60000}
+  - {file: examples/cliff.json, env_steps: 60000}
+  - {file: examples/multi_goal.json, env_steps: 60000}
+  - {file: examples/mud_costs.json, env_steps: 30000}
+  - {file: examples/small.csv, env_steps: 30000}
+  - {generate: {rows: 15, seed: 2000, n_traps: 3, wall_density: 0.35}, env_steps: 150000}
+  - {generate: {rows: 15, seed: 2001, n_traps: 3, wall_density: 0.35, algorithm: prim, slip_prob: 0.1}, env_steps: 150000}

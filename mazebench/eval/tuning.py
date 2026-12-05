@@ -76,8 +76,10 @@ def tune(algo: str, dev_mazes: list[MazeSpec], seeds: list[int], env_steps: int,
         first["lam"] = defaults["lam"]
     if algo == "dyna_q":
         first["planning_steps"] = defaults["planning_steps"]
-    if algo not in ("dqn", "double_dqn"):
-        study.enqueue_trial(first)
+    if algo in ("dqn", "double_dqn"):
+        first = {"lr": defaults["lr"], "target_update": defaults["target_update"], "eps_frac": defaults["eps_frac"],
+                 "batch_size": defaults["batch_size"]}
+    study.enqueue_trial(first)
     try:
         def cb(study, trial):
             if progress:

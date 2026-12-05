@@ -1,0 +1,12 @@
+# E4: scaling with maze size (generated TEST mazes, seeds 4000-4999).
+experiment: e4
+algos: [q_learning, sarsa, expected_sarsa, double_q, q_lambda, sarsa_lambda, dyna_q, dqn, double_dqn]
+max_size_per_algo: {dqn: 15, double_dqn: 15}    # deep agents only up to 15x15 (CPU budget); larger = "not run"
+sizes: [5, 10, 15, 20, 25, 30]
+mazes_per_size: 3
+maze_seed_base: 4000
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+use_tuned_params: true
+eval_points: 50
+generator: {wall_density: 0.35, n_traps: 2, algorithm: backtracker}
+env_steps: {5: 20000, 10: 60000, 15: 150000, 20: 300000, 25: 500000, 30: 800000}

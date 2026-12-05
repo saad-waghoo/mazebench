@@ -70,8 +70,32 @@ def run(config_path: str | Path = "configs/e1.yaml", results: Path | None = None
             summary.append({"algo": algo, "metric": m, **summarize(sub[m].tolist())})
     write_csv(pd.DataFrame(summary), d / "summary.csv")
     save_meta(d, cfg, optimal_steps=opt["steps"], optimal_return=opt["return"])
-    return {"per_seed": per_seed, "comparison": comp, "summary": pd.DataFrame(summary), "optimal": opt,
-            "runs": runs, "spec": spec}
+    out = {"per_seed": per_seed, "comparison": comp, "summary": pd.DataFrame(summary), "optimal": opt,
+           "runs": runs, "spec": spec}
+    figure(runs, cfg, d / "fig_reward_compare.png")
+    (d / "section.md").write_text(markdown(out) + "\n\n![E1 reward curves](e1/fig_reward_compare.png)")
+    return out
+
+
+def figure(runs, cfg, path):
+    """Original report's Figure 8, with a 95% bootstrap band across seeds added."""
+    from ..eval.metrics import moving_average
+    from ..viz.plots import SERIES, plt, save
+    fig, ax = plt.subplots(figsize=(7, 3.8))
+    rng = np.random.default_rng(0)
+    for i, algo in enumerate(cfg["algos"]):
+        mat = np.array([moving_average(runs[(algo, s)].logs["reward"], 25) for s in cfg["seeds"]])
+        boots = mat[rng.integers(0, len(mat), (2000, len(mat)))].mean(axis=1)
+        x = np.arange(25, cfg["episodes"] + 1)
+        ax.plot(x, mat.mean(0), color=SERIES[i], lw=2, label=f"{LABEL[algo]} (mean of {len(mat)} seeds)")
+        ax.fill_between(x, *np.quantile(boots, [0.025, 0.975], axis=0), color=SERIES[i], alpha=0.2, lw=0)
+    ax.set_xlabel("Episode")
+    ax.set_ylabel("Reward (moving avg 25)")
+    ax.set_title("E1: Q-learning vs SARSA, 95% bootstrap band")
+    ax.grid(alpha=0.3)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.legend(loc="lower right", frameon=False)
+    save(fig, path)
 
 
 def compare_with_report(per_seed: pd.DataFrame, rep: dict, optimal_steps: int) -> pd.DataFrame:

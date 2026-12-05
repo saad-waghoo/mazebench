@@ -1,0 +1,10 @@
+# E3: stochasticity sweep near traps.
+experiment: e3
+algos: [q_learning, sarsa, expected_sarsa]
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+slips: [0.0, 0.1, 0.2, 0.3]
+settings: [tuned, const_eps]
+use_tuned_params: true
+mazes:
+  - {file: examples/cliff.json, env_steps: 60000}
+  - {file: examples/original.txt, env_steps: 60000}

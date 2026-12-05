@@ -1,6 +1,6 @@
 # Hyper-parameter search on DEV mazes only (seeds 1000-1999, see configs/seeds.yaml).
 experiment: tuning
-algos: [q_learning, sarsa, expected_sarsa, double_q, q_lambda, sarsa_lambda, dyna_q]
+algos: [q_learning, sarsa, expected_sarsa, double_q, q_lambda, sarsa_lambda, dyna_q, dqn, double_dqn]
 dev_mazes:
   - {rows: 8,  seed: 1000, n_traps: 2, wall_density: 0.35}
   - {rows: 10, seed: 1001, n_traps: 2, wall_density: 0.35}
@@ -11,4 +11,5 @@ dev_mazes:
 tuning_seeds: [100, 101]
 env_steps: 60000          # same per-maze budget as E2
 n_trials: 25
+n_trials_per_algo: {dqn: 12, double_dqn: 12}   # deep agents cost ~150x more per step
 sampler_seed: 0
