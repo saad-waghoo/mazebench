@@ -44,7 +44,7 @@ def test_json_full_options():
     assert len(spec.goals) == 2
     assert spec.goal_reward((2, 9)) == 100 and spec.goal_reward((4, 0)) == 20
     spec = load_maze(EX / "mud_costs.json")
-    assert spec.costs.shape == spec.shape and spec.step_reward((1, 1)) == -6
+    assert spec.costs.shape == spec.shape and spec.step_reward((0, 1)) == -6
     spec = load_maze(EX / "original_slippery.json")
     assert spec.slip_prob == 0.1 and spec.gamma == 0.95
 
