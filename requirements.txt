@@ -1,0 +1,11 @@
+# Pinned for reproducibility (Python 3.11, macOS arm64 / Linux x86_64).
+numpy==2.4.6
+matplotlib==3.11.2
+gymnasium==1.4.0
+pandas==3.1.2
+PyYAML==6.0.4
+optuna==5.1.0
+torch==2.15.0
+gradio==6.33.0
+imageio==2.38.2
+pytest==9.2.0
