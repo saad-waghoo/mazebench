@@ -25,7 +25,12 @@ import numpy as np
 
 from .base import Agent, Budget, EpisodeLog, Timer, TrainResult, env_seed_for
 
-TABULAR_DEFAULTS = dict(alpha=0.1, gamma=None, eps_start=1.0, eps_min=0.01, eps_decay=0.995, q_init=0.0)
+# eps_schedule:
+#   "exp"           original: eps <- max(eps_min, eps * eps_decay) after every episode
+#   "linear_steps"  eps falls linearly from eps_start to eps_min over the first
+#                   eps_frac of the env-step budget (size-independent; needs Budget.env_steps)
+TABULAR_DEFAULTS = dict(alpha=0.1, gamma=None, eps_start=1.0, eps_min=0.01, eps_decay=0.995,
+                        eps_schedule="exp", eps_frac=0.5, q_init=0.0)
 
 
 class TabularAgent(Agent):
@@ -64,23 +69,35 @@ class TabularAgent(Agent):
         return self.table().argmax(axis=1)
 
     def train(self, env, budget: Budget, seed: int, eval_fn: Optional[Callable] = None,
-              eval_every: Optional[int] = None, progress: Optional[Callable] = None) -> TrainResult:
+              eval_every: Optional[int] = None, progress: Optional[Callable] = None,
+              eval_every_steps: Optional[int] = None) -> TrainResult:
+        """eval_every: evaluate the greedy policy every N episodes; eval_every_steps: at the end of
+        the first episode after each multiple of N env steps (plus once at the end)."""
         p = self.params
         self.gamma = float(env.spec_maze.gamma if p["gamma"] is None else p["gamma"])
         self.alpha = float(p["alpha"])
         self.rng = np.random.default_rng(seed)
         S, A = env.observation_space.n, env.action_space.n
         self.init_tables(S, A)
-        eps = float(p["eps_start"])
+        eps_start, eps_min = float(p["eps_start"]), float(p["eps_min"])
+        linear = p["eps_schedule"] == "linear_steps"
+        if p["eps_schedule"] not in ("exp", "linear_steps"):
+            raise ValueError("eps_schedule must be 'exp' or 'linear_steps'")
+        if linear and budget.env_steps is None:
+            raise ValueError("eps_schedule='linear_steps' needs Budget(env_steps=...)")
+        horizon = float(p["eps_frac"]) * budget.env_steps if linear else 1.0
+        eps = eps_start
         log = EpisodeLog()
         evals = []
         total = 0
         episode = 0
+        next_eval = eval_every_steps or 0
         env.reset(seed=env_seed_for(seed))
         with Timer() as timer:
             while not budget.done(episode, total):
                 s, _ = env.reset()
                 self.start_episode()
+                ep_eps = eps
                 a = self.choose(s, eps)
                 ep_reward, steps, done, info = 0.0, 0, False, {}
                 while True:
@@ -89,6 +106,8 @@ class TabularAgent(Agent):
                     total += 1
                     ep_reward += r
                     done = term
+                    if linear:
+                        eps = max(eps_min, eps_start - (eps_start - eps_min) * total / horizon)
                     na = self.choose(ns, eps)
                     self.update(s, a, r, ns, na, done, eps)
                     self.after_step(s, a, r, ns, done)
@@ -96,11 +115,16 @@ class TabularAgent(Agent):
                     if term or trunc or (budget.env_steps is not None and total >= budget.env_steps):
                         break
                 log.add(ep_reward, steps, done and info.get("goal", False), done and info.get("trap", False),
-                        eps, total)
+                        ep_eps, total)
                 episode += 1
-                eps = max(float(p["eps_min"]), eps * float(p["eps_decay"]))
-                if eval_fn is not None and eval_every and episode % eval_every == 0:
+                if not linear:
+                    eps = max(eps_min, eps * float(p["eps_decay"]))
+                if eval_fn is not None and ((eval_every and episode % eval_every == 0)
+                                            or (eval_every_steps and total >= next_eval)):
                     evals.append({"episode": episode, "env_steps": total, **eval_fn(self.greedy_policy())})
+                    if eval_every_steps:
+                        while next_eval <= total:
+                            next_eval += eval_every_steps
                 if progress is not None:
                     progress(episode, total)
         if eval_fn is not None and (not evals or evals[-1]["episode"] != episode):

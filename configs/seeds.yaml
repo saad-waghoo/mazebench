@@ -1,0 +1,6 @@
+# Disjoint generator-seed ranges so that tuning never sees a test maze.
+dev_maze_seeds:      [1000, 1999]   # hyper-parameter tuning (DEV)
+e2_maze_seeds:       [2000, 2999]   # E2 generated benchmark mazes (TEST)
+e4_maze_seeds:       [4000, 4999]   # E4 scaling (TEST)
+e5_train_maze_seeds: [5000, 5999]   # E5 DQN training mazes
+e5_test_maze_seeds:  [6000, 6999]   # E5 held-out unseen mazes (TEST)
