@@ -4,7 +4,7 @@ from mazebench.eval.report import build_report, readme_results, update_readme
 def test_missing_experiments_say_not_run(tmp_path):
     assert readme_results(tmp_path).count("**not run**") == 5
     rep = build_report(tmp_path).read_text()
-    assert rep.count("**not run**") == 6
+    assert rep.count("\n**not run**\n") == 6
 
 
 def test_update_readme_only_touches_marked_block(tmp_path):
