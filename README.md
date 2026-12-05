@@ -41,7 +41,7 @@ RL is interesting where the exact methods need something RL does without:
 ```bash
 python3.11 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt && pip install -e .
-pytest                                    # 120+ tests, ~30 s
+pytest                                    # 113 tests, ~15 s
 ```
 
 ```bash
