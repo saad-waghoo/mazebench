@@ -69,4 +69,124 @@ def build_report(results: Path | None = None) -> Path:
         parts += [body, ""]
     out = results / "REPORT.md"
     out.write_text("\n".join(parts))
+    if results == RESULTS:
+        update_readme(results)
     return out
+
+
+# ---------------------------------------------------------------------------- README block
+def _read(p: Path):
+    import pandas as pd
+    return pd.read_csv(p) if p.exists() else None
+
+
+def _k(x) -> str:
+    return f"{x / 1000:.1f}k" if x >= 1000 else f"{x:.0f}"
+
+
+def readme_results(results: Path | None = None) -> str:
+    import pandas as pd
+
+    from ..viz.plots import pretty
+    results = results or RESULTS
+    out = []
+
+    # E1
+    comp = _read(results / "e1" / "comparison.csv")
+    out += ["### E1 — reproduction of the original project", ""]
+    if comp is None:
+        out += ["**not run**", ""]
+    else:
+        out += [f"**{int(comp.match.sum())} of {len(comp)}** numbers printed in the original report are reproduced "
+                "(to the report's precision). Selected rows:", "",
+                "| Metric | Algorithm | Original report | MazeBench |", "|---|---|---|---|"]
+        keep = ["BFS optimal path length (steps)", "last-100 reward, mean over seeds", "last-100 reward, std over seeds",
+                "last-100 success %, mean", "episodes to converge, mean", "seeds whose greedy path is optimal"]
+        for _, r in comp[comp.metric.isin(keep)].iterrows():
+            out.append(f"| {r.metric} | {pretty(r.algo) if r.algo != '-' else '-'} | {r.reported} | {r.reproduced} |")
+        out.append("")
+
+    # E2
+    out += ["### E2 — per-maze benchmark", ""]
+    e2 = results / "e2"
+    dirs = sorted([p for p in e2.iterdir() if (p / "summary.csv").exists()]) if e2.exists() else []
+    if not dirs:
+        out += ["**not run**", ""]
+    else:
+        out += ["Each cell: exact greedy success probability (mean over seeds) · mean env steps until success stays "
+                "≥ 95% (seeds that got there / seeds). Per-maze tables with CIs, regret and path gap are in "
+                "`results/REPORT.md`.", ""]
+        sums = {p.name: pd.read_csv(p / "summary.csv") for p in dirs}
+        algos = []
+        for s in sums.values():
+            algos += [a for a in s.algo if a not in algos]
+        out += ["| Algorithm | " + " | ".join(f"`{m}`" for m in sums) + " |", "|---|" + "---|" * len(sums)]
+        for a in algos:
+            cells = []
+            for m, s in sums.items():
+                r = s[s.algo == a]
+                if r.empty:
+                    cells.append("not run")
+                    continue
+                r = r.iloc[0]
+                steps = (f"{_k(r.steps_to_95_mean)} ({int(r.seeds_reaching_95)}/{int(r.n_seeds)})"
+                         if r.seeds_reaching_95 else f"never (0/{int(r.n_seeds)})")
+                best = " **#1**" if int(r["rank"]) == 1 else ""
+                cells.append(f"{r.success_prob_mean:.2f} · {steps}{best}")
+            out.append(f"| {pretty(a)} | " + " | ".join(cells) + " |")
+        out.append("")
+
+    # E3
+    s3 = _read(results / "e3" / "summary.csv")
+    out += ["### E3 — stochasticity and traps", ""]
+    if s3 is None:
+        out += ["**not run**", ""]
+    else:
+        for maze in s3.maze.unique():
+            out += [f"`{maze}`: exact trap probability of the greedy policy / visitation-weighted distance to the nearest "
+                    "trap (mean over seeds). Optimal = value iteration on the true slippery MDP.", ""]
+            for setting, label in (("tuned", "tuned, decaying ε"), ("const_eps", "constant ε = 0.1")):
+                sub = s3[(s3.maze == maze) & s3.setting.isin(["exact", setting])]
+                if sub[sub.setting == setting].empty:
+                    continue
+                algos = ["optimal"] + [a for a in sub.algo.unique() if a != "optimal"]
+                out += [f"*{label}*", "", "| slip | " + " | ".join(pretty(a) for a in algos) + " |",
+                        "|---|" + "---|" * len(algos)]
+                for p in sorted(sub.slip.unique()):
+                    cells = []
+                    for a in algos:
+                        r = sub[(sub.slip == p) & (sub.algo == a)]
+                        if r.empty:
+                            cells.append("not run")
+                            continue
+                        r = r.iloc[0]
+                        dist = "n/a" if pd.isna(r.mean_trap_distance_mean) else f"{r.mean_trap_distance_mean:.2f}"
+                        cells.append(f"{r.trap_prob_mean:.3f} / {dist}")
+                    out.append(f"| {p} | " + " | ".join(cells) + " |")
+                out.append("")
+
+    # E4, E5: first table of their sections
+    for name, title in (("e4", "E4 — scaling with maze size"), ("e5", "E5 — generalisation to unseen mazes")):
+        out += [f"### {title}", ""]
+        sec = results / name / "section.md"
+        if not sec.exists():
+            out += ["**not run**", ""]
+            continue
+        text = sec.read_text().split("\n")
+        start = next(i for i, ln in enumerate(text) if ln.startswith("|"))
+        end = next((i for i in range(start, len(text)) if not text[i].startswith("|")), len(text))
+        out += text[:start] + text[start:end] + [""]
+    return "\n".join(out).rstrip() + "\n"
+
+
+def update_readme(results: Path | None = None, readme: Path | None = None) -> Path:
+    from ..experiments.common import ROOT
+    readme = readme or ROOT / "README.md"
+    s = readme.read_text()
+    a, b = "<!-- RESULTS:START -->", "<!-- RESULTS:END -->"
+    if a not in s or b not in s:
+        return readme
+    head, rest = s.split(a, 1)
+    _, tail = rest.split(b, 1)
+    readme.write_text(head + a + "\n" + readme_results(results) + b + tail)
+    return readme
