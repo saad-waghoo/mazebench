@@ -1,0 +1,12 @@
+; The 10x10 maze from the original RL Lab CA mini project (reference/maze_rl.py).
+; BFS optimum: 22 steps.
+S.#.....#.
+.##.###.#.
+....#...#.
+.####.#...
+......#.#.
+.####.#.#.
+.#....#.#.
+.#.####.#.
+.#......T.
+...####.#G

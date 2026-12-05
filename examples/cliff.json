@@ -1,0 +1,11 @@
+{
+  "name": "cliff",
+  "grid": ["..........",
+           "..........",
+           "..........",
+           "STTTTTTTTG"],
+  "rewards": {"goal": 100, "trap": -100, "step": -1, "wall": -1},
+  "slip_prob": 0.0,
+  "max_steps": 200,
+  "gamma": 0.95
+}
