@@ -16,7 +16,7 @@ def test_spec_from_text_valid_invalid_and_slip():
     assert spec is not None and spec.slip_prob == 0.2 and "4 steps" in msg
     spec, msg = spec_from_text("S.#\nT..\n##G".replace("T..", "T.#"), 0.0)
     assert spec is None and "Invalid" in msg
-    assert editor_image("S.\n.G").shape == (48, 48, 3)
+    assert editor_image("S.\n.G").shape == (88, 88, 3)   # 2x2 grid at the 44 px max cell size
     assert editor_image("S.x\n.G") is not None     # unknown symbols still preview
 
 
