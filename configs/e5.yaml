@@ -1,0 +1,16 @@
+# E5: generalisation of one DQN to unseen mazes.
+experiment: e5
+size: 9
+generator: {wall_density: 0.35, n_traps: 2, algorithm: backtracker}
+train_seed_base: 5000          # training mazes 5000..5000+N-1
+test_seed_base: 6000           # held-out test mazes 6000..6049 (never trained on)
+test_mazes: 50
+train_counts: [10, 100, 1000]
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+env_steps: 400000
+dqn_algos: [dqn]
+dqn_params: {buffer_size: 100000}
+use_tuned_params: true
+tabular_algos: [q_learning, dyna_q]
+tabular_budgets: [1000, 2000, 5000, 10000, 20000, 50000]
+tabular_eval_every: 500

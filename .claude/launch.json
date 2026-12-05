@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mazebench-app",
+      "runtimeExecutable": ".venv/bin/mazebench",
+      "runtimeArgs": ["app", "--port", "7860"],
+      "port": 7860
+    }
+  ]
+}

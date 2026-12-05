@@ -1,0 +1,12 @@
+# Caps for the public web demo (set MAZEBENCH_LOCAL=1 or `mazebench app --local` to lift them).
+max_rows: 30
+max_cols: 30
+max_seeds: 5
+max_env_steps: 100000          # per (algorithm, seed) run
+max_total_env_steps: 3000000   # per job, summed over algorithms x seeds
+allow_deep: true
+deep_max_env_steps: 40000      # DQN is ~150x slower per step than tabular
+deep_max_seeds: 3
+max_queue: 8                   # jobs waiting; further requests are rejected with a message
+concurrency: 1                 # jobs running at once
+workers_per_job: 4
