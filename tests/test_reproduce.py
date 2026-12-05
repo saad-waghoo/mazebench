@@ -32,3 +32,12 @@ def test_identical_q_tables_and_logs(ref, algo, ref_name, seed):
     assert np.array_equal(steps, res.logs["steps"])
     assert np.array_equal(succ, res.logs["success"])
     assert np.allclose(eps, res.logs["epsilon"])
+
+
+@pytest.mark.slow
+def test_e1_experiment_matches_report(tmp_path):
+    from mazebench.experiments import e1_reproduce
+    res = e1_reproduce.run(results=tmp_path, progress=lambda *a: None)
+    comp = res["comparison"]
+    assert comp.match.all(), comp[~comp.match]
+    assert (tmp_path / "e1" / "per_seed.csv").exists()

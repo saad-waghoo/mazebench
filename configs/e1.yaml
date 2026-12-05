@@ -1,0 +1,44 @@
+# E1: reproduce the original RL Lab CA mini project (reference/maze_rl.py) with MazeBench.
+experiment: e1
+maze: examples/original.txt
+algos: [q_learning, sarsa]
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+episodes: 1000
+params:            # the report's Table "Hyperparameters" (section 3.4)
+  alpha: 0.1
+  gamma: 0.95
+  eps_start: 1.0
+  eps_min: 0.01
+  eps_decay: 0.995
+# Numbers printed in the original report (sections 3.6, 4.1, Table 1, Table 2, Appendix C).
+reported:
+  optimal_steps: 22
+  seed0_q_learning:
+    first100_reward: -364.9
+    last100_reward: 78.4
+    first100_success_pct: 24.0
+    last100_success_pct: 100.0
+    first100_steps: 145.7
+    last100_steps: 22.3
+    converge_episode: 290
+    greedy_steps: 22
+  q_learning:
+    last100_reward_mean: 78.5
+    last100_reward_std: 0.12
+    last100_success_pct: 100.0
+    converge_mean: 335
+    converge_min: 271
+    converge_max: 476
+    greedy_reaches_goal: 10
+    greedy_optimal: 10
+    converge_per_seed: [290, 399, 287, 277, 382, 476, 356, 310, 271, 303]
+  sarsa:
+    last100_reward_mean: 78.1
+    last100_reward_std: 0.89
+    last100_success_pct: 99.8
+    converge_mean: 337
+    converge_min: 267
+    converge_max: 470
+    greedy_reaches_goal: 10
+    greedy_optimal: 10
+    converge_per_seed: [267, 280, 325, 378, 335, 280, 327, 470, 411, 296]
