@@ -571,6 +571,8 @@ function setTheme(t) {
 
 async function init() {
   wire();
+  // leaving (e.g. the MazeBench title link) while a job runs would drop its results: ask first
+  addEventListener("beforeunload", e => { if (S.job) { e.preventDefault(); e.returnValue = ""; } });
   setPressed("[data-theme-btn]", b => b.dataset.themeBtn === document.documentElement.dataset.theme);
   try { S.cfg = await api("/api/config"); }
   catch (e) { showStatus(false, ["Couldn't reach the MazeBench server. Is <span class=\"mono\">mazebench app</span> still running?"]); return; }
