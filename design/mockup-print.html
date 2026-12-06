@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MazeBench — puzzle-page mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,800;1,6..72,400;1,6..72,600&family=Libre+Franklin:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #F6F2E8; --ink: #171614; --ink-2: #57534B; --ink-3: #8D877B; --rule: #171614; --hair: #D9D2C2; --grid: #E3DCCB;
+  --red: #C23A22; --green: #2E7A49; --wall: #171614;
+  --a1: #C23A22; --a2: #1F64A8; --a3: #2E7A49; --a4: #A0700A; --a5: #8E3A78;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --sans: "Libre Franklin", "Helvetica Neue", Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {   /* night edition */
+  --paper: #191815; --ink: #EEE9DD; --ink-2: #BDB6A6; --ink-3: #8A8476; --rule: #EEE9DD; --hair: #3A372F; --grid: #2E2B25;
+  --red: #E65A3E; --green: #5FB07C; --wall: #D9D3C4;
+  --a1: #E65A3E; --a2: #6EA4E0; --a3: #5FB07C; --a4: #E0AE3A; --a5: #CF7DB9;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); }
+body { font: 16px/1.5 var(--serif); -webkit-font-smoothing: antialiased; }
+.sans { font-family: var(--sans); }
+.num { font-family: var(--sans); font-variant-numeric: tabular-nums lining-nums; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+.detail-only, .phone-only { display: none !important; }
+body.detailed .detail-only { display: revert !important; }
+body.detailed .simple-only { display: none !important; }
+.stamp { display: inline-block; font: 700 10px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--red);
+  border: 1.5px solid var(--red); padding: 3px 5px 2px; transform: rotate(-2deg); vertical-align: 3px; margin-left: 6px; }
+
+.wrap { max-width: 1260px; margin: 0 auto; padding: 0 28px 64px; }
+
+/* ------------------------------------------------ masthead */
+.ears { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0 8px; font: 12.5px var(--sans); color: var(--ink-2);
+  border-bottom: 1px solid var(--rule); }
+.ears .toggles { display: flex; gap: 18px; }
+.txtswitch { display: inline-flex; gap: 10px; align-items: baseline; }
+.txtswitch button { border: 0; background: none; padding: 2px 0; cursor: pointer; color: var(--ink-3); font: 12.5px var(--sans); }
+.txtswitch button[aria-pressed="true"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.txtswitch span { color: var(--ink-3); }
+.mast { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 14px 0 10px; border-bottom: 4px double var(--rule); }
+.mast a { text-decoration: none; }
+.mast h1 { font: 800 64px/0.95 var(--serif); letter-spacing: -0.03em; margin: 0; }
+.mast a:hover h1 { color: var(--red); }
+.mast p { margin: 0 0 6px; max-width: 30ch; text-align: right; font: italic 17px/1.35 var(--serif); color: var(--ink-2); }
+nav.sections { display: flex; gap: 22px; padding: 8px 0; border-bottom: 1px solid var(--rule); font: 600 13px var(--sans); text-transform: uppercase; letter-spacing: .08em; overflow-x: auto; }
+nav.sections a { text-decoration: none; white-space: nowrap; }
+nav.sections a:hover { color: var(--red); }
+
+/* ------------------------------------------------ page grid */
+.page { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: "maze side" "results side"; column-gap: 28px; }
+.maze-col { grid-area: maze; padding-top: 22px; min-width: 0; }
+.results { grid-area: results; min-width: 0; }
+.side { grid-area: side; border-left: 1px solid var(--rule); padding: 22px 0 0 26px; }
+.kicker { font: 700 12px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin: 0 0 4px; }
+h2.head { font: 800 34px/1.05 var(--serif); letter-spacing: -0.02em; margin: 0; }
+h3.head { font: 800 22px/1.1 var(--serif); letter-spacing: -0.01em; margin: 0; }
+.deck { font: italic 18px/1.4 var(--serif); color: var(--ink-2); margin: 6px 0 14px; }
+
+/* board */
+.boardtools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 18px; margin: 0 0 10px;
+  font: 13.5px var(--sans); color: var(--ink-2); }
+.layers { display: flex; gap: 4px 16px; flex-wrap: wrap; }
+.layers button { border: 0; background: none; cursor: pointer; padding: 3px 6px; font: 600 14px var(--sans); color: var(--ink-2); position: relative; }
+.layers button[aria-pressed="true"] { color: var(--ink); }
+.layers button[aria-pressed="true"]::after { content: ""; position: absolute; inset: -3px -4px; border: 1.6px solid var(--red); border-radius: 50%; transform: rotate(-3deg); }
+.showing select { font: 600 13.5px var(--sans); background: transparent; border: 0; border-bottom: 1.5px solid var(--ink); padding: 2px 18px 2px 2px; }
+#maze { display: block; width: 100%; height: auto; max-height: 80vh; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font: 13px var(--sans); color: var(--ink-2); align-items: center; }
+.legend span, .legend label { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { overflow: visible; }
+.caption { font: italic 15px/1.45 var(--serif); color: var(--ink-2); margin: 6px 0 0; }
+
+/* ------------------------------------------------ sidebar */
+.box { padding: 0 0 18px; margin-bottom: 18px; border-bottom: 1px solid var(--rule); }
+.box:last-child { border-bottom: 0; }
+.tabsline { display: flex; flex-wrap: wrap; gap: 4px 0; margin: 10px 0 12px; font: 600 14px var(--sans); }
+.tabsline button { border: 0; background: none; cursor: pointer; padding: 2px 9px; color: var(--ink-2); border-left: 1px solid var(--hair); }
+.tabsline button:first-child { padding-left: 0; border-left: 0; }
+.tabsline button[aria-pressed="true"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2.5px; text-underline-offset: 5px; }
+ol.mazes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
+ol.mazes li button { all: unset; cursor: pointer; display: block; width: 100%; }
+ol.mazes svg { display: block; width: auto; max-width: 100%; height: 54px; margin-bottom: 4px; }
+ol.mazes b { font: 600 15px/1.2 var(--serif); display: block; }
+ol.mazes small { font: 12px var(--sans); color: var(--ink-3); }
+ol.mazes li button[aria-pressed="true"] b { text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+ol.mazes li button[aria-pressed="true"] svg { outline: 1.5px solid var(--red); outline-offset: 2px; }
+.verdict { font: 14px/1.45 var(--sans); margin-top: 12px; padding-left: 10px; border-left: 3px solid var(--green); }
+.verdict b { font-weight: 700; }
+.rowf { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0; font: 14px var(--sans); }
+.rowf input, .rowf select { width: 96px; font: 14px var(--sans); background: transparent; border: 0; border-bottom: 1.5px solid var(--ink); padding: 2px 4px; text-align: right; }
+.btn { border: 1.5px solid var(--ink); background: transparent; padding: 7px 12px; cursor: pointer; font: 600 14px var(--sans); }
+.btn.solid { background: var(--ink); color: var(--paper); }
+
+.entrant { display: grid; grid-template-columns: 18px 1fr; gap: 0 10px; padding: 8px 0; border-top: 1px dotted var(--ink-3); cursor: pointer; }
+.entrant:first-of-type { border-top: 0; }
+.entrant input { appearance: none; width: 15px; height: 15px; border: 1.5px solid var(--ink); margin: 4px 0 0; display: grid; place-items: center; cursor: pointer; }
+.entrant input:checked::after { content: ""; width: 9px; height: 9px; background: var(--ink); }
+.entrant b { font: 600 16px/1.25 var(--serif); }
+.entrant b i { display: inline-block; width: 16px; height: 3px; vertical-align: middle; margin-left: 8px; }
+.entrant span { grid-column: 2; font: italic 14px/1.35 var(--serif); color: var(--ink-2); }
+.entrant small { font: 11px var(--mono); color: var(--ink-3); margin-left: 6px; }
+.morelinks { font: 13px var(--sans); color: var(--ink-3); margin-top: 8px; }
+.morelinks button { border: 0; background: none; padding: 0; cursor: pointer; font: 600 13px var(--sans); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+.rule { margin: 14px 0; }
+.rule .q { font: 600 16px var(--serif); }
+.rule .q small { font: 11px var(--mono); color: var(--ink-3); margin-left: 6px; font-weight: 400; }
+.rule p { margin: 2px 0 0; font: italic 14px/1.35 var(--serif); color: var(--ink-2); }
+.stepper { display: inline-flex; align-items: center; border: 1.5px solid var(--ink); }
+.stepper button { border: 0; background: none; width: 30px; height: 28px; cursor: pointer; font: 600 16px var(--sans); }
+.stepper span { min-width: 30px; text-align: center; font: 600 15px var(--sans); border-left: 1.5px solid var(--ink); border-right: 1.5px solid var(--ink); line-height: 28px; }
+.circle-pick { display: flex; gap: 22px; margin-top: 6px; font: 15px var(--serif); }
+.circle-pick button { border: 0; background: none; cursor: pointer; padding: 2px 4px; position: relative; }
+.circle-pick button small { display: block; font: 11px var(--sans); color: var(--ink-3); }
+.circle-pick button[aria-pressed="true"] { font-weight: 600; }
+.circle-pick button[aria-pressed="true"]::after { content: ""; position: absolute; inset: -4px -8px; border: 1.8px solid var(--red); border-radius: 50%; transform: rotate(-4deg); }
+.slip { margin-top: 8px; }
+input[type=range] { appearance: none; width: 100%; height: 22px; background: transparent; margin: 0; }
+input[type=range]::-webkit-slider-runnable-track { height: 1.5px; background: var(--ink); }
+input[type=range]::-moz-range-track { height: 1.5px; background: var(--ink); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 12px; height: 18px; background: var(--paper); border: 1.5px solid var(--ink); margin-top: -8px; }
+input[type=range]::-moz-range-thumb { width: 10px; height: 16px; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 0; }
+.slip .ticks { display: flex; justify-content: space-between; font: italic 13px var(--serif); color: var(--ink-3); }
+.go { margin-top: 6px; }
+.start { width: 100%; border: 0; background: var(--ink); color: var(--paper); padding: 14px; cursor: pointer; font: 700 15px var(--sans); letter-spacing: .06em; text-transform: uppercase;
+  display: flex; justify-content: space-between; align-items: center; }
+.start:hover { background: var(--red); color: #fff; }
+.gonote { font: italic 14px var(--serif); color: var(--ink-2); margin-top: 8px; }
+.racecard { margin-top: 12px; font: 14px var(--sans); }
+.racecard div { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; }
+.racecard b { font: 600 15px var(--serif); }
+.racecard .dots { flex: 1; border-bottom: 1.5px dotted var(--ink-3); transform: translateY(-4px); }
+.racecard .st { font-variant-numeric: tabular-nums; }
+.racecard .st.done { color: var(--green); font-weight: 600; }
+pre.log { font: 11.5px/1.55 var(--mono); color: var(--ink-2); border-top: 1px solid var(--hair); padding-top: 6px; margin: 10px 0 0; white-space: pre-wrap; }
+
+/* ------------------------------------------------ results */
+.results { margin-top: 34px; border-top: 4px double var(--rule); padding-top: 18px; }
+.report { columns: 2 280px; column-gap: 28px; column-rule: 1px solid var(--hair); font: 17px/1.55 var(--serif); margin: 14px 0 0; }
+.report p { margin: 0 0 10px; }
+.report p:first-child::first-letter { float: left; font: 800 58px/0.82 var(--serif); padding: 6px 8px 0 0; color: var(--red); }
+.subhead { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; margin: 30px 0 8px;
+  border-top: 1px solid var(--rule); padding-top: 8px; }
+.subhead h3 { font: 700 13px var(--sans); text-transform: uppercase; letter-spacing: .12em; margin: 0; }
+.subhead p { margin: 0; font: italic 15px var(--serif); color: var(--ink-2); }
+table.standings { width: 100%; border-collapse: collapse; font: 15px var(--sans); }
+table.standings th { font: 600 11.5px var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); text-align: right; padding: 6px 10px;
+  border-bottom: 1.5px solid var(--rule); white-space: nowrap; }
+table.standings td { padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--hair); font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.standings th:nth-child(-n+2), table.standings td:nth-child(-n+2) { text-align: left; }
+table.standings td.pos { font: 800 20px var(--serif); width: 44px; }
+table.standings tr:first-child td { font-weight: 700; }
+table.standings td.who { font: 600 17px var(--serif); }
+table.standings td.who i { display: inline-block; width: 18px; height: 3px; margin-right: 10px; vertical-align: middle; }
+table.standings td small { display: block; font: italic 13px var(--serif); color: var(--ink-3); font-weight: 400; }
+table.standings .ci { color: var(--ink-3); font-size: 12.5px; font-weight: 400; }
+.spark { display: inline-block; vertical-align: middle; }
+.tablewrap { overflow-x: auto; }
+.tnote { font: italic 14px/1.45 var(--serif); color: var(--ink-3); margin: 8px 0 0; }
+.figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+.figs figure { margin: 0; min-width: 0; }
+.figs figure + figure { border-left: 1px solid var(--hair); padding-left: 28px; }
+figure svg { display: block; width: 100%; height: auto; }
+figcaption { font: italic 14.5px/1.4 var(--serif); color: var(--ink-2); margin-top: 6px; }
+figcaption b { font-style: normal; font-family: var(--sans); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); margin-right: 6px; }
+svg text { font-family: var(--sans); }
+svg text.serif { font-family: var(--serif); font-style: italic; }
+.takehome { margin-top: 26px; border-top: 1px solid var(--rule); padding-top: 10px; font: 15px var(--sans); display: flex; flex-wrap: wrap; gap: 8px 26px; align-items: baseline; }
+.takehome b { font: 700 13px var(--sans); text-transform: uppercase; letter-spacing: .12em; }
+.takehome a { font-weight: 600; text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
+.takehome span { color: var(--ink-3); font-size: 13px; }
+footer { margin-top: 40px; border-top: 1px solid var(--rule); padding-top: 8px; font: italic 14px var(--serif); color: var(--ink-3); }
+.mocknote { font: 13px var(--sans); color: var(--ink-2); padding: 8px 0; border-bottom: 1px solid var(--hair); }
+
+@media (max-width: 1180px) { .figs { grid-template-columns: minmax(0, 1fr); } .figs figure + figure { border-left: 0; padding-left: 0; border-top: 1px solid var(--hair); padding-top: 14px; margin-top: 14px; } }
+@media (max-width: 900px) {
+  .wrap { padding: 0 16px 48px; }
+  .page { grid-template-columns: minmax(0, 1fr); grid-template-areas: "maze" "side" "results"; }
+  .side { border-left: 0; padding-left: 0; border-top: 4px double var(--rule); margin-top: 22px; }
+  .mast { flex-direction: column; align-items: flex-start; }
+  .mast h1 { font-size: 48px; }
+  .mast p { text-align: left; }
+  .ears .tag { display: none; }
+  h2.head { font-size: 28px; }
+}
+@media (max-width: 600px) {
+  table.standings td, table.standings th { padding: 8px 4px; }
+  table.standings td { font-size: 14px; }
+  table.standings td.pos { font-size: 16px; width: 30px; }
+  table.standings th { white-space: normal; }
+  table.standings td.who { font-size: 15.5px; }
+  table.standings td.who small { white-space: normal; }
+  table.standings td.who i { width: 12px; margin-right: 6px; }
+  table.standings .spark, table.standings tr > :nth-child(4) { display: none; }
+  .phone-only { display: inline !important; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ears">
+    <span class="tag">Robots learning mazes, checked against the perfect route</span>
+    <div class="toggles">
+      <div class="txtswitch" role="group" aria-label="Detail"><button data-view="simple" aria-pressed="true">Simple</button><span>/</span><button data-view="detailed" aria-pressed="false">Detailed</button></div>
+      <div class="txtswitch" role="group" aria-label="Edition"><button data-theme-btn="light" aria-pressed="true">Day</button><span>/</span><button data-theme-btn="dark" aria-pressed="false">Night</button></div>
+    </div>
+  </div>
+  <header class="mast">
+    <a href="#" title="Back to the start"><h1>MazeBench</h1></a>
+    <p>Put a few robots in a maze they have never seen. See who learns the way out.</p>
+  </header>
+  <nav class="sections"><a href="#maze-sec">The maze</a><a href="#side">The robots</a><a href="#results">How they did</a></nav>
+  <p class="mocknote">Mockup. The maze, its 22-step shortest route and the perfect player's values are real, computed from the original maze. Anything stamped <span class="stamp" style="margin:0">sample</span> is made up to show the layout.</p>
+
+  <div class="page">
+    <!-- ================================================= maze -->
+    <section class="maze-col" id="maze-sec">
+      <p class="kicker">Today's maze</p>
+      <h2 class="head">The original lab maze</h2>
+      <p class="deck">Ten by ten, one trap. With the full map, the shortest safe route takes 22 steps.</p>
+      <div class="boardtools">
+        <div class="layers" role="group" aria-label="What the board shows">
+          <button data-layer="routes" aria-pressed="true">Routes</button><button data-layer="moves" aria-pressed="false">Moves</button><button data-layer="value" aria-pressed="false">Heat map</button><button data-layer="replay" aria-pressed="false">Replay</button>
+        </div>
+        <label class="showing">Showing <select><option>Dyna-Q, try 1</option><option>Perfect player</option></select> <span class="stamp">sample</span></label>
+      </div>
+      <svg id="maze" role="img" aria-label="The maze"></svg>
+      <div class="legend" id="legend"></div>
+      <p class="caption" id="caption"></p>
+    </section>
+
+    <!-- ================================================= sidebar -->
+    <aside class="side" id="side">
+      <div class="box">
+        <p class="kicker">Choose a maze</p>
+        <div class="tabsline" role="group" aria-label="Where the maze comes from" id="modes">
+          <button data-mode="pick" aria-pressed="true">Examples</button><button data-mode="make" aria-pressed="false">Make one</button><button data-mode="draw" aria-pressed="false">Draw</button><button data-mode="upload" aria-pressed="false">Upload</button>
+        </div>
+        <div data-pane="pick"><ol class="mazes" id="mazes"></ol></div>
+        <div data-pane="make" hidden>
+          <div class="rowf"><span>Size</span><input value="12 × 12"></div>
+          <div class="rowf"><span>Traps</span><input value="2"></div>
+          <div class="rowf"><span>Maze number</span><input value="3"></div>
+          <div class="rowf" style="justify-content:flex-start;gap:10px"><button class="btn">Surprise me</button><button class="btn solid">Make it</button></div>
+        </div>
+        <div data-pane="draw" hidden>
+          <div class="circle-pick" style="flex-wrap:wrap;gap:14px"><button aria-pressed="true">wall</button><button>floor</button><button>trap</button><button>exit</button><button>start</button></div>
+          <p class="caption">Pick a pen, then click or drag across the squares.</p>
+          <div class="rowf" style="justify-content:flex-start;gap:10px"><button class="btn">Blank 8 × 8 grid</button></div>
+        </div>
+        <div data-pane="upload" hidden>
+          <p class="caption" style="border:1.5px dashed var(--ink-3);padding:18px;text-align:center;font-style:normal;font-family:var(--sans)">Drop a .txt, .json or .csv maze here, or <u>choose a file</u>.</p>
+        </div>
+        <p class="verdict"><b>Ready.</b> There is a safe way out: 22 steps.</p>
+      </div>
+
+      <div class="box">
+        <p class="kicker">The robots</p>
+        <div id="entrants"></div>
+        <p class="morelinks"><button>Show all nine</button> · quick pick: <button>recommended</button>, <button>classic pair</button>, <button>everyone</button></p>
+      </div>
+
+      <div class="box">
+        <p class="kicker">Ground rules</p>
+        <div class="rule"><div class="rowf" style="margin:0"><span class="q">Tries each<small class="detail-only">seeds</small></span><span class="stepper"><button aria-label="fewer">−</button><span>3</span><button aria-label="more">+</button></span></div>
+          <p>Every try starts from scratch. More tries, fairer result.</p></div>
+        <div class="rule"><span class="q">Practice time<small class="detail-only">train_steps</small></span>
+          <div class="circle-pick"><button>short<small>10k steps</small></button><button aria-pressed="true">medium<small>30k steps</small></button><button>long<small>100k steps</small></button></div></div>
+        <div class="rule slip"><span class="q">How slippery is the floor?<small class="detail-only">slip_p = 0.00</small></span>
+          <input type="range" min="0" max="0.5" step="0.05" value="0" aria-label="Slipperiness">
+          <div class="ticks"><span>dry</span><span>damp</span><span>wet</span><span>icy</span></div>
+          <p>On a slippery floor a step can slide sideways, so routes that keep away from traps pay off.</p></div>
+      </div>
+
+      <div class="box go">
+        <button class="start">Start training <span aria-hidden="true">→</span></button>
+        <p class="gonote">Four robots, three tries each: twelve runs. <span class="stamp">sample</span></p>
+        <div class="racecard" id="racecard"></div>
+        <pre class="log detail-only">  0.5 s  q_learning seed 0
+  0.9 s  q_learning seed 1
+  ...            (sample)</pre>
+      </div>
+    </aside>
+
+    <!-- ================================================= results -->
+    <section class="results" id="results">
+      <p class="kicker">How they did <span class="stamp">sample</span></p>
+      <h2 class="head">Dyna-Q finds the way out first</h2>
+      <p class="deck">All four robots learned the shortest route. Dyna-Q needed a quarter of the practice SARSA did.</p>
+      <div class="report">
+        <p>Dyna-Q reached the exit on every try and settled on the 22-step route, the same one the perfect player takes with the full map. It became reliable after about 2,200 steps of practice, because it replays what it has seen to practise in its head.</p>
+        <p>Q-learning came second at about 6,600 steps. Expected SARSA and SARSA were slower and steadier: one SARSA try still takes a longer, 30-step route that keeps clear of the trap.</p>
+        <p>Nobody fell into the trap once training was over. With a dry floor that is what the perfect player does too.</p>
+      </div>
+
+      <div class="subhead"><h3>Standings</h3><p>Ranked by how reliably each robot reaches the exit, then by its route.</p></div>
+      <div class="tablewrap"><table class="standings" id="standings"></table></div>
+      <p class="tnote simple-only">“Learned in” is how many steps of practice it took before a robot reached the exit at least 95% of the time. Switch to Detailed for confidence intervals, regret and trap risk.</p>
+      <p class="tnote detail-only">Mean over 3 seeds, 95% bootstrap CI in brackets. Success, regret and P(trap) are exact for each greedy policy. regret = J(π*) − J(π).</p>
+
+      <div class="subhead"><h3>Learning curves</h3><p>Average of three tries; the shaded band is the 95% range.</p></div>
+      <div class="figs">
+        <figure><svg id="c1"></svg><figcaption><b>Fig. 1</b>Chance of reaching the exit, by practice. <span class="stamp">sample</span></figcaption></figure>
+        <figure><svg id="c2"></svg><figcaption><b>Fig. 2</b>Distance from perfect play (regret), by practice. Lower is better. <span class="stamp">sample</span></figcaption></figure>
+      </div>
+
+      <div class="subhead"><h3>What the robot thinks</h3><p>A bigger dot means the robot expects to get out quickly from that square.</p></div>
+      <div class="figs">
+        <figure><svg id="m1"></svg><figcaption><b>Fig. 3</b>Dyna-Q's map after training, try 1. <span class="stamp">sample</span></figcaption></figure>
+        <figure><svg id="m2"></svg><figcaption><b>Fig. 4</b>The perfect player's map: exact values from value iteration, with the full map.</figcaption></figure>
+      </div>
+
+      <div class="takehome"><b>Take it home</b><a href="#">Full report (.zip)</a><span>tables, charts, every number</span><a href="#">Best robot's moves (.json)</a><span>its choice in every square</span></div>
+    </section>
+  </div>
+  <footer>A* and value iteration give the exact answers. The robots only get to learn by trial and error.</footer>
+</div>
+
+<script>
+const D = {"grid":["S.#.....#.",".##.###.#.","....#...#.",".####.#...","......#.#.",".####.#.#.",".#....#.#.",".#.####.#.",".#......T.","...####.#G"],"astar":[[0,0],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[3,5],[2,5],[2,6],[2,7],[3,7],[3,8],[3,9],[4,9],[5,9],[6,9],[7,9],[8,9],[9,9]],"V":{"0,0":20.87,"0,1":18.82,"0,3":38.52,"0,4":41.6,"0,5":44.84,"0,6":48.26,"0,7":51.85,"0,9":59.61,"1,0":23.02,"1,3":35.59,"1,7":55.63,"1,9":63.8,"2,0":25.28,"2,1":27.67,"2,2":30.17,"2,3":32.82,"2,5":51.85,"2,6":55.63,"2,7":59.61,"2,9":68.21,"3,0":27.67,"3,5":48.26,"3,7":63.8,"3,8":68.21,"3,9":72.85,"4,0":30.17,"4,1":32.82,"4,2":35.59,"4,3":38.52,"4,4":41.6,"4,5":44.84,"4,7":59.61,"4,9":77.74,"5,0":27.67,"5,5":41.6,"5,7":55.63,"5,9":82.88,"6,0":25.28,"6,2":30.17,"6,3":32.82,"6,4":35.59,"6,5":38.52,"6,7":51.85,"6,9":88.3,"7,0":23.02,"7,2":27.67,"7,7":48.26,"7,9":94.0,"8,0":20.87,"8,2":30.17,"8,3":32.82,"8,4":35.59,"8,5":38.52,"8,6":41.6,"8,7":44.84,"8,9":100.0,"9,0":23.02,"9,1":25.28,"9,2":27.67,"9,7":41.6},"pi":{"0,0":1,"0,1":2,"0,3":3,"0,4":3,"0,5":3,"0,6":3,"0,7":1,"0,9":1,"1,0":1,"1,3":0,"1,7":1,"1,9":1,"2,0":1,"2,1":3,"2,2":3,"2,3":0,"2,5":3,"2,6":3,"2,7":1,"2,9":1,"3,0":1,"3,5":0,"3,7":3,"3,8":3,"3,9":1,"4,0":3,"4,1":3,"4,2":3,"4,3":3,"4,4":3,"4,5":0,"4,7":0,"4,9":1,"5,0":0,"5,5":0,"5,7":0,"5,9":1,"6,0":0,"6,2":3,"6,3":3,"6,4":3,"6,5":0,"6,7":0,"6,9":1,"7,0":0,"7,2":0,"7,7":0,"7,9":1,"8,0":0,"8,2":3,"8,3":3,"8,4":3,"8,5":3,"8,6":3,"8,7":0,"8,9":1,"9,0":3,"9,1":3,"9,2":0,"9,7":0},"alts":[[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[9,1],[9,2],[8,2],[8,3],[8,4],[8,5],[8,6],[8,7],[7,7],[6,7],[5,7],[4,7],[3,7],[3,8],[3,9],[4,9],[5,9],[6,9],[7,9],[8,9],[9,9]]],"examples":{"original.txt":{"grid":["S.#.....#.",".##.###.#.","....#...#.",".####.#...","......#.#.",".####.#.#.",".#....#.#.",".#.####.#.",".#......T.","...####.#G"],"slip":0.0},"original_slippery.json":{"grid":["S.#.....#.",".##.###.#.","....#...#.",".####.#...","......#.#.",".####.#.#.",".#....#.#.",".#.####.#.",".#......T.","...####.#G"],"slip":0.1},"cliff.json":{"grid":["..........","..........","..........","STTTTTTTTG"],"slip":0.0},"multi_goal.json":{"grid":["S....#....",".##.##.##.",".#.......G",".#.####.#.","G#...T....","...#.##.#.",".#.......#"],"slip":0.0},"mud_costs.json":{"grid":["S.....G",".#####.","......."],"slip":0.0},"small.csv":{"grid":["S..#.","##.#.",".....",".##T.","....G"],"slip":0.0}}};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS = "http://www.w3.org/2000/svg";
+const el = (t, a = {}, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+const ARROW = {0: [0, -1], 1: [0, 1], 2: [-1, 0], 3: [1, 0]};
+const AG = [   // SAMPLE results
+  {key: "dyna_q", name: "Dyna-Q", color: "--a1", path: D.astar, succ: 1, reg: 0, need: 2225, k: 3, best: "22 steps", t50: 1700, desc: "Replays what it has seen to practise in its head."},
+  {key: "q_learning", name: "Q-learning", color: "--a2", path: D.astar, succ: 1, reg: 0, need: 6615, k: 3, best: "22 steps", t50: 5200, desc: "Learns from the best move it could make next."},
+  {key: "expected_sarsa", name: "Expected SARSA", color: "--a4", path: D.astar, succ: 1, reg: 0, need: 9610, k: 3, best: "22 steps", t50: 8200, desc: "Averages over the moves it might make. Steady."},
+  {key: "sarsa", name: "SARSA", color: "--a3", path: D.alts[0], succ: .667, reg: 4.12, need: 9029, k: 2, best: "30 steps", t50: 7400, desc: "Learns from the move it actually makes. Careful."},
+];
+const shown = new Set(AG.map(a => a.key));
+
+function drawMaze(svg, grid, o = {}) {
+  const R = grid.length, C = Math.max(...grid.map(r => r.length)), cell = o.cell || 56;
+  const pad = o.indices === false ? 1 : cell * .45, W = pad + C * cell + 1, H = pad + R * cell + 1;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
+  const X = c => pad + c * cell, Y = r => pad + r * cell, cx = c => X(c) + cell / 2, cy = r => Y(r) + cell / 2;
+  const ink = css("--ink"), red = css("--red"), green = css("--green"), paper = css("--paper"), sw = Math.max(1, cell / 40);
+  const defs = el("defs", {}, svg), id = "h" + Math.random().toString(36).slice(2, 7);
+  const pat = el("pattern", {id, width: cell / 7, height: cell / 7, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"}, defs);
+  el("line", {x1: 0, y1: 0, x2: 0, y2: cell / 7, stroke: red, "stroke-width": cell / 22}, pat);
+  // paper + graph grid
+  el("rect", {x: pad, y: pad, width: C * cell, height: R * cell, fill: paper}, svg);
+  let gp = ""; for (let r = 0; r <= R; r++) gp += `M${pad} ${Y(r)}H${X(C)}`; for (let c = 0; c <= C; c++) gp += `M${X(c)} ${pad}V${Y(R)}`;
+  el("path", {d: gp, stroke: css("--grid"), "stroke-width": sw, fill: "none"}, svg);
+  let vlo = 0, vhi = 1; if (o.values) { const v = Object.values(o.values); vlo = Math.min(...v); vhi = Math.max(...v); }
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const ch = grid[r][c] || ".", x = X(c), y = Y(r), k = `${r},${c}`;
+    if (ch === "#") el("rect", {x, y, width: cell, height: cell, fill: css("--wall")}, svg);
+    else if (ch === "T") { el("rect", {x, y, width: cell, height: cell, fill: `url(#${id})`}, svg);
+      el("rect", {x: x + sw, y: y + sw, width: cell - 2 * sw, height: cell - 2 * sw, fill: "none", stroke: red, "stroke-width": sw * 1.5}, svg); }
+    else if (ch === "G") { el("rect", {x: x + cell * .1, y: y + cell * .1, width: cell * .8, height: cell * .8, fill: "none", stroke: green, "stroke-width": sw * 2}, svg);
+      if (cell >= 30) { const t = el("text", {x: cx(c), y: cy(r) + cell * .08, "text-anchor": "middle", "font-size": cell * .22, "font-weight": 700, fill: green, "letter-spacing": ".05em"}, svg); t.textContent = "EXIT"; } }
+    else if (ch === "S" && !(o.robotAt)) { el("circle", {cx: cx(c), cy: cy(r), r: cell * .3, fill: "none", stroke: ink, "stroke-width": sw * 2}, svg);
+      if (cell >= 30) { const t = el("text", {x: cx(c), y: cy(r) + cell * .08, "text-anchor": "middle", "font-size": cell * .22, "font-weight": 700, fill: ink}, svg); t.textContent = "IN"; } }
+    if (o.values && o.values[k] !== undefined && ch === ".") {   // halftone dot
+      const t = (o.values[k] - vlo) / ((vhi - vlo) || 1);
+      el("circle", {cx: cx(c), cy: cy(r), r: cell * (.06 + .36 * Math.sqrt(t)), fill: ink}, svg);
+    }
+  }
+  el("rect", {x: pad, y: pad, width: C * cell, height: R * cell, fill: "none", stroke: ink, "stroke-width": sw * 2}, svg);
+  if (o.indices !== false) {
+    for (let c = 0; c < C; c++) { const t = el("text", {x: cx(c), y: pad * .7, "text-anchor": "middle", "font-size": cell * .24, fill: css("--ink-3")}, svg); t.textContent = c + 1; }
+    for (let r = 0; r < R; r++) { const t = el("text", {x: pad * .55, y: cy(r) + cell * .08, "text-anchor": "middle", "font-size": cell * .24, fill: css("--ink-3")}, svg); t.textContent = String.fromCharCode(65 + r); }
+  }
+  if (o.policy) for (const k in o.policy) {
+    const [r, c] = k.split(",").map(Number); if (grid[r][c] !== ".") continue;
+    const [dx, dy] = ARROW[o.policy[k]], x = cx(c), y = cy(r), L = cell * (o.values ? .0 : .22), h = cell * .1;
+    if (o.values) continue;
+    el("path", {d: `M${x - dx * L} ${y - dy * L}L${x + dx * L} ${y + dy * L}M${x + dx * L - dx * h - dy * h} ${y + dy * L - dy * h + dx * h}L${x + dx * L} ${y + dy * L}L${x + dx * L - dx * h + dy * h} ${y + dy * L - dy * h - dx * h}`,
+      stroke: ink, "stroke-width": sw * 1.6, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round"}, svg);
+  }
+  const line = (pts, a, off) => el("polyline", Object.assign({points: pts.map(([r, c]) => `${cx(c) + off},${cy(r) + off}`).join(" "), fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round"}, a), svg);
+  (o.agents || []).forEach((a, i, arr) => line(a.path, {stroke: css(a.color), "stroke-width": cell * .075}, (i - (arr.length - 1) / 2) * cell * .085));
+  if (o.astar) line(D.astar, {stroke: ink, "stroke-width": cell * .055, "stroke-dasharray": `0 ${cell * .16}`}, 0);
+  if (o.robotAt) {   // a game counter
+    const [r, c] = o.robotAt; el("circle", {cx: cx(c), cy: cy(r), r: cell * .32, fill: ink}, svg);
+    el("circle", {cx: cx(c), cy: cy(r), r: cell * .24, fill: "none", stroke: paper, "stroke-width": sw * 1.2}, svg);
+    const t = el("text", {x: cx(c), y: cy(r) + cell * .1, "text-anchor": "middle", "font-size": cell * .28, "font-weight": 700, fill: paper}, svg); t.textContent = "R";
+  }
+}
+
+function chart(svg, {series, ref, symlog, pct}) {
+  svg.innerHTML = "";
+  const W = Math.round(Math.max(320, Math.min(620, svg.clientWidth || 480))), H = Math.round(Math.max(220, W * .5)); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const m = {l: 40, r: 120, t: 14, b: 28}, iw = W - m.l - m.r, ih = H - m.t - m.b, xMax = 30000, yMax = pct ? 1 : 100;
+  const f = symlog ? v => Math.log10(1 + v) : v => v, X = x => m.l + iw * x / xMax, Y = y => m.t + ih * (1 - f(y) / f(yMax));
+  const ink = css("--ink"), mut = css("--ink-3");
+  el("path", {d: `M${m.l} ${m.t}V${m.t + ih}H${m.l + iw}`, stroke: ink, "stroke-width": 1.2, fill: "none"}, svg);
+  for (const y of (pct ? [0, .5, 1] : [0, 1, 10, 100])) { if (y) el("line", {x1: m.l, x2: m.l + iw, y1: Y(y), y2: Y(y), stroke: css("--hair")}, svg);
+    const t = el("text", {x: m.l - 6, y: Y(y) + 4, "text-anchor": "end", "font-size": 11.5, fill: mut}, svg); t.textContent = pct ? `${y * 100}%` : y; }
+  for (const x of [0, 10000, 20000, 30000]) { const t = el("text", {x: X(x), y: H - 8, "text-anchor": x === 30000 ? "end" : "middle", "font-size": 11.5, fill: mut}, svg); t.textContent = x ? `${x / 1000}k${x === 30000 && iw > 260 ? " steps" : ""}` : "0"; }
+  if (ref != null) el("line", {x1: m.l, x2: m.l + iw, y1: Y(ref), y2: Y(ref), stroke: ink, "stroke-dasharray": "1 4", "stroke-linecap": "round", "stroke-width": 1.6}, svg);
+  const ends = [];
+  for (const s of series) {
+    const col = css(s.color), P = s.x.map((x, i) => [X(x), Y(s.mean[i])]), pd = p => p.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1)).join("");
+    el("path", {d: pd(s.x.map((x, i) => [X(x), Y(s.hi[i])])) + pd(s.x.map((x, i) => [X(x), Y(s.lo[i])]).reverse()).replace("M", "L") + "Z", fill: col, opacity: .12}, svg);
+    el("path", {d: pd(P), stroke: col, "stroke-width": 2, fill: "none"}, svg);
+    ends.push({y: P[P.length - 1][1], s, col});
+  }
+  ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 16);
+  const over = ends.length ? ends[ends.length - 1].y - (m.t + ih) : 0; if (over > 0) ends.forEach(e => e.y -= over);
+  for (const e of ends) { const t = el("text", {x: m.l + iw + 8, y: e.y + 5, "font-size": 15, fill: e.col, class: "serif"}, svg); t.textContent = e.s.name; }
+}
+const curves = kind => AG.map(a => { const x = [...Array(61).keys()].map(i => i * 500), mm = x.map(v => 1 / (1 + Math.exp(-(v - a.t50) / 650)));
+  if (kind === "s") return {...a, x, mean: mm, lo: mm.map(v => Math.max(0, v - 1.2 * v * (1 - v))), hi: mm.map(v => Math.min(1, v + 1.2 * v * (1 - v)))};
+  const r = mm.map(v => 60 * (1 - v) ** 2); return {...a, x, mean: r, lo: r.map(v => v * .5), hi: r.map(v => Math.min(100, v * 1.7))}; });
+
+const EXN = {"original.txt": ["The original", "10 × 10, one trap"], "original_slippery.json": ["The original, iced", "10 × 10, slippery"], "cliff.json": ["Cliff walk", "4 × 10, a row of traps"],
+  "multi_goal.json": ["Two exits", "7 × 10, different prizes"], "mud_costs.json": ["Mud field", "3 × 7, some squares cost more"], "small.csv": ["Tiny", "5 × 5, for a quick go"]};
+function sidebar() {
+  const ol = document.getElementById("mazes"); ol.innerHTML = "";
+  for (const f in D.examples) { const li = document.createElement("li"); li.innerHTML = `<button aria-pressed="${f === "original.txt"}"><svg></svg><b>${EXN[f][0]}</b><small>${EXN[f][1]}</small></button>`; ol.appendChild(li);
+    drawMaze(li.querySelector("svg"), D.examples[f].grid, {cell: 10, indices: false});
+    li.querySelector("button").onclick = () => ol.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.parentNode === li)); }
+  const all = [...AG, {key: "double_q", name: "Double Q-learning", desc: "Keeps two opinions per move, so it is less over-confident."}];
+  document.getElementById("entrants").innerHTML = all.map(a => `<label class="entrant"><input type="checkbox" ${a.color ? "checked" : ""}><b>${a.name}${a.color ? `<i style="background:var(${a.color})"></i>` : ""}<small class="detail-only">${a.key}</small></b><span>${a.desc}</span></label>`).join("");
+  const prog = {dyna_q: "2 of 3", q_learning: "done", expected_sarsa: "done", sarsa: "done"};
+  document.getElementById("racecard").innerHTML = AG.map(a => `<div><b>${a.name}</b><span class="dots"></span><span class="st ${prog[a.key] === "done" ? "done" : ""}">${prog[a.key]}</span></div>`).join("");
+}
+function standings() {
+  const ord = ["1st", "2nd", "3rd", "4th"], max = Math.max(...AG.map(a => a.need));
+  document.getElementById("standings").innerHTML = `<tr><th></th><th>Robot</th><th>Reaches exit</th><th>Route</th><th>Learned in</th><th class="detail-only">Regret</th></tr>` +
+    AG.map((a, i) => `<tr><td class="pos">${ord[i]}</td><td class="who"><i style="background:var(${a.color})"></i>${a.name}<small>${a.k === 3 ? "shortest route every try" : "shortest route in 2 of 3 tries"}<span class="phone-only">, ${a.best}</span></small></td>
+      <td>${Math.round(a.succ * 100)}%<span class="ci detail-only"> [${a.succ === 1 ? "1.00, 1.00" : "0.00, 1.00"}]</span></td><td>${a.best}</td>
+      <td><svg class="spark" width="70" height="8"><rect width="70" height="8" fill="none"/><rect width="${70 * a.need / max}" height="8" fill="var(${a.color})"/></svg> ${a.need.toLocaleString("en-US")} steps</td>
+      <td class="detail-only">${a.reg.toFixed(2)}</td></tr>`).join("");
+}
+
+let layer = "routes", timer;
+const CAP = {routes: "Dotted: the shortest safe route, worked out with the full map. Coloured: the route each robot taught itself. Rows are lettered and columns numbered, like a crossword.",
+  moves: "The move the perfect player makes from every square.", value: "Halftone: the bigger the dot, the closer that square is to getting out, for a perfect player.",
+  replay: "Dyna-Q's counter walking the route it learned."};
+function legend() {
+  const L = document.getElementById("legend");
+  const sq = (s) => `<svg width="14" height="14">${s}</svg>`;
+  const base = `<span>${sq(`<circle cx="7" cy="7" r="5" fill="none" stroke="${css("--ink")}" stroke-width="1.6"/>`)}Way in</span>` +
+    `<span>${sq(`<rect x="1" y="1" width="12" height="12" fill="none" stroke="${css("--green")}" stroke-width="2"/>`)}Exit</span>` +
+    `<span>${sq(`<rect x="1" y="1" width="12" height="12" fill="none" stroke="${css("--red")}" stroke-width="1.6"/><path d="M1 9L9 1M5 13L13 5" stroke="${css("--red")}"/>`)}Trap</span>` +
+    `<span>${sq(`<rect width="14" height="14" fill="${css("--wall")}"/>`)}Wall</span>`;
+  L.innerHTML = layer !== "routes" ? base : `<span><svg width="22" height="6"><path d="M1 3H21" stroke="${css("--ink")}" stroke-width="2.4" stroke-dasharray="0 5" stroke-linecap="round"/></svg>Shortest route, 22</span>` +
+    AG.map(a => `<label><input type="checkbox" data-a="${a.key}" ${shown.has(a.key) ? "checked" : ""} style="accent-color:var(${a.color})"><svg width="20" height="6"><path d="M0 3H20" stroke="var(${a.color})" stroke-width="3"/></svg>${a.name}, ${a.path.length - 1}</label>`).join("") + `<span class="stamp">sample</span>`;
+  L.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? shown.add(i.dataset.a) : shown.delete(i.dataset.a); board(); });
+  document.getElementById("caption").textContent = CAP[layer];
+}
+function board(at) {
+  const o = {};
+  if (layer === "routes") Object.assign(o, {astar: true, agents: AG.filter(a => shown.has(a.key))});
+  if (layer === "moves") o.policy = D.pi;
+  if (layer === "value") o.values = D.V;
+  if (layer === "replay") { const i = Math.min(at || 0, D.astar.length - 1); Object.assign(o, {robotAt: D.astar[i], agents: [{...AG[0], path: D.astar.slice(0, i + 1)}]}); }
+  drawMaze(document.getElementById("maze"), D.grid, o);
+}
+function renderAll() {
+  legend(); board(); sidebar(); standings();
+  chart(document.getElementById("c1"), {series: curves("s"), ref: 1, pct: true});
+  chart(document.getElementById("c2"), {series: curves("r"), ref: 0, symlog: true});
+  const fakeV = {}; for (const k in D.V) { const [r, c] = k.split(",").map(Number); fakeV[k] = D.V[k] - ((r * 7 + c * 3) % 5) * 1.3; }   // SAMPLE
+  drawMaze(document.getElementById("m1"), D.grid, {cell: 36, values: fakeV});
+  drawMaze(document.getElementById("m2"), D.grid, {cell: 36, values: D.V});
+}
+document.querySelectorAll("[data-layer]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-layer]").forEach(x => x.setAttribute("aria-pressed", x === b)); layer = b.dataset.layer; clearInterval(timer); legend(); board();
+  if (layer === "replay") { let i = 0; timer = setInterval(() => { board(i); i = (i + 1) % (D.astar.length + 8); }, 170); }
+});
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== b.dataset.mode); });
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.body.classList.toggle("detailed", b.dataset.view === "detailed"); });
+function setTheme(t) { document.documentElement.dataset.theme = t; document.querySelectorAll("[data-theme-btn]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeBtn === t)); renderAll(); }
+document.querySelectorAll("[data-theme-btn]").forEach(b => b.onclick = () => setTheme(b.dataset.themeBtn));
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+setTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+</script>
+</body>
+</html>
