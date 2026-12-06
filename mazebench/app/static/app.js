@@ -1,5 +1,6 @@
-/* MazeBench web app. Everything shown here comes from the JSON API in server.py; nothing is computed
-   in the browser except layout (colours, positions, text). */
+/* MazeBench web app. Everything shown here comes from the JSON API in server.py, or, in the static build,
+   from the same Python running in this browser (local.js). This file computes nothing but layout
+   (colours, positions, text). */
 "use strict";
 
 const $ = id => document.getElementById(id);
@@ -14,7 +15,12 @@ const pct = v => v == null ? "—" : v >= 0.9995 ? "100%" : v >= 0.9 ? `${(v * 1
 const fx = (v, d) => v == null ? "—" : Number(v).toFixed(d);
 const COLORS = ["--a1", "--a2", "--a3", "--a4", "--a5", "--a6", "--a7", "--a8", "--a9"];
 
+const LOCAL = window.MB_LOCAL;   // set by local.js in the static build: no server, Python runs in this tab
+const NO_SERVER = LOCAL ? "Python stopped working in this tab. Reload the page to start it again."
+  : "Couldn't reach the MazeBench server.";
+
 async function api(path, body) {
+  if (LOCAL) return LOCAL.api(path, body);
   const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
   const data = await r.json().catch(() => ({}));
   if (!r.ok) { const d = data.detail; const errs = d && d.errors ? d.errors : [typeof d === "string" ? d : `Request failed (${r.status})`]; throw Object.assign(new Error(errs[0]), {errors: errs}); }
@@ -234,7 +240,7 @@ async function parseNow() {
     S.parsed = r; S.maze = r.ok ? r.maze : null; S.preview = r.preview;
     if (resultFresh()) { /* keep the inspected learner */ } else if (S.inspect.algo !== "optimal") S.inspect.algo = "optimal";
     renderMazeInfo(); renderBoard(); renderInspect(); renderStale(); renderGoNote();
-  } catch (e) { if (seq === parseSeq) showStatus(false, ["Couldn't reach the MazeBench server."]); }
+  } catch (e) { if (seq === parseSeq) showStatus(false, [NO_SERVER]); }
 }
 
 function showStatus(ok, lines, warnings = []) {
@@ -450,7 +456,11 @@ function renderResults() {
     `steps→95 = env steps until success stays ≥ 0.95. Optimum: success ${fx(opt.success_prob, 3)}, return ${fx(opt.return, 2)}.`;
   $("curveNote").textContent = `Each line is the average of ${n} tr${n === 1 ? "y" : "ies"}; the soft band is the 95% range of that average.`;
   renderCharts(); renderMaps();
-  $("dlZip").href = `/api/jobs/${R.job_id}/report.zip`; $("dlPolicy").href = `/api/jobs/${R.job_id}/best_policy.json`;
+  if (LOCAL) {   // built on request in this tab
+    $("dlZip").href = $("dlPolicy").href = "#";
+    $("dlZip").onclick = e => { e.preventDefault(); LOCAL.download("zip", R.job_id); };
+    $("dlPolicy").onclick = e => { e.preventDefault(); LOCAL.download("policy", R.job_id); };
+  } else { $("dlZip").href = `/api/jobs/${R.job_id}/report.zip`; $("dlPolicy").href = `/api/jobs/${R.job_id}/best_policy.json`; }
 }
 
 function chart(svg, {series, ref, refLabel, symlog, pctAxis}) {
@@ -598,8 +608,11 @@ async function init() {
   // leaving (e.g. the MazeBench title link) while a job runs would drop its results: ask first
   addEventListener("beforeunload", e => { if (S.job) { e.preventDefault(); e.returnValue = ""; } });
   setPressed("[data-theme-btn]", b => b.dataset.themeBtn === document.documentElement.dataset.theme);
+  if (LOCAL) { $("mazeTitle").textContent = "Starting Python…";
+    showStatus(true, ["Starting Python in your browser. The first visit downloads about 30 MB; after that it is quick."]); }
   try { S.cfg = await api("/api/config"); }
-  catch (e) { showStatus(false, ["Couldn't reach the MazeBench server. Is <span class=\"mono\">mazebench app</span> still running?"]); return; }
+  catch (e) { showStatus(false, [LOCAL ? `Python couldn't start in this browser (${esc(e.message)}). Try reloading, or another browser.`
+    : "Couldn't reach the MazeBench server. Is <span class=\"mono\">mazebench app</span> still running?"]); return; }
   const L = S.cfg.limits;
   S.seeds = Math.min(3, L.max_seeds); S.envSteps = Math.min(30000, L.max_env_steps); S.tuned = S.cfg.tuned_available;
   $("gSize").max = L.max_rows; $("bRows").max = L.max_rows; $("bCols").max = L.max_cols;

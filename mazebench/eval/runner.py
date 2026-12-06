@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import os
 import warnings
-from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from typing import Callable, Optional
 
@@ -105,10 +104,11 @@ def summarize_runs(per_seed: pd.DataFrame) -> pd.DataFrame:
     return df.reset_index(drop=True)
 
 
-def run_benchmark(spec: MazeSpec, algos: list[str], seeds: list[int], budget: Budget,
-                  params: Optional[dict] = None, eval_every_steps: Optional[int] = None,
-                  n_jobs: int = 1, optimal: Optional[dict] = None,
-                  progress: Optional[Callable[[str, int, int], None]] = None) -> BenchmarkResult:
+def benchmark_tasks(spec: MazeSpec, algos: list[str], seeds: list[int], budget: Budget,
+                    params: Optional[dict] = None, eval_every_steps: Optional[int] = None,
+                    optimal: Optional[dict] = None) -> tuple[dict, list[tuple]]:
+    """The exact optimum and one run_one argument tuple per (algorithm, seed), in benchmark order.
+    run_benchmark runs these here or in worker processes; the browser build runs them in web workers."""
     from ..experiments.common import optimal_reference
     params = params or {}
     optimal = optimal or optimal_reference(spec)
@@ -116,26 +116,40 @@ def run_benchmark(spec: MazeSpec, algos: list[str], seeds: list[int], budget: Bu
     if eval_every_steps is None:
         total = budget.env_steps or budget.episodes * spec.max_steps // 4
         eval_every_steps = max(100, total // 50)
-    jobs = [(algo, seed) for algo in algos for seed in seeds]
+    return optimal, [(spec, algo, params.get(algo, {}), seed, budget, eval_every_steps, opt_small)
+                     for algo in algos for seed in seeds]
+
+
+def collect_benchmark(spec: MazeSpec, optimal: dict, outs: dict) -> BenchmarkResult:
+    """Assemble run_one outputs, keyed (algo, seed) in benchmark order, into a ranked BenchmarkResult."""
+    ordered = list(outs.values())
+    per_seed = pd.DataFrame([o["row"] for o in ordered])
+    curves = pd.concat([o["curve"] for o in ordered], ignore_index=True)
+    return BenchmarkResult(spec, optimal, per_seed, curves, summarize_runs(per_seed), outs)
+
+
+def run_benchmark(spec: MazeSpec, algos: list[str], seeds: list[int], budget: Budget,
+                  params: Optional[dict] = None, eval_every_steps: Optional[int] = None,
+                  n_jobs: int = 1, optimal: Optional[dict] = None,
+                  progress: Optional[Callable[[str, int, int], None]] = None) -> BenchmarkResult:
+    optimal, tasks = benchmark_tasks(spec, algos, seeds, budget, params, eval_every_steps, optimal)
+    jobs = [(t[1], t[3]) for t in tasks]
     outs = {}
     n_jobs = max(1, min(n_jobs, len(jobs), os.cpu_count() or 1))
     if n_jobs == 1:
-        for i, (algo, seed) in enumerate(jobs):
-            outs[(algo, seed)] = run_one(spec, algo, params.get(algo, {}), seed, budget, eval_every_steps, opt_small)
+        for i, task in enumerate(tasks):
+            outs[jobs[i]] = run_one(*task)
             if progress:
-                progress(f"{algo} seed {seed}", i + 1, len(jobs))
+                progress(f"{task[1]} seed {task[3]}", i + 1, len(jobs))
     else:
+        from concurrent.futures import ProcessPoolExecutor, as_completed   # not at import: no processes in Pyodide
         with ProcessPoolExecutor(max_workers=n_jobs) as ex:
-            futs = {ex.submit(run_one, spec, algo, params.get(algo, {}), seed, budget, eval_every_steps,
-                              opt_small): (algo, seed) for algo, seed in jobs}
+            futs = {ex.submit(run_one, *task): (task[1], task[3]) for task in tasks}
             for i, fut in enumerate(as_completed(futs)):
                 outs[futs[fut]] = fut.result()
                 if progress:
                     progress(f"{futs[fut][0]} seed {futs[fut][1]}", i + 1, len(jobs))
-    ordered = [outs[j] for j in jobs]
-    per_seed = pd.DataFrame([o["row"] for o in ordered])
-    curves = pd.concat([o["curve"] for o in ordered], ignore_index=True)
-    return BenchmarkResult(spec, optimal, per_seed, curves, summarize_runs(per_seed), outs)
+    return collect_benchmark(spec, optimal, {j: outs[j] for j in jobs})
 
 
 def curve_band(curves: pd.DataFrame, algo: str, metric: str = "success_prob", grid: Optional[np.ndarray] = None,

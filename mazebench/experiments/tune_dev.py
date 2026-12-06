@@ -9,7 +9,7 @@ import yaml
 
 from ..envs.generator import generate_maze
 from ..eval.tuning import tune
-from .common import RESULTS, load_config, out_dir, resolve, save_meta, write_csv
+from .common import RESULTS, load_best_params, load_config, out_dir, resolve, save_meta, write_csv  # noqa: F401
 
 
 def dev_mazes(cfg: dict):
@@ -42,12 +42,6 @@ def run(config_path: str | Path = "configs/tuning.yaml", results: Path | None = 
     write_csv(new, trials_path)
     save_meta(d, cfg, dev_maze_names=[m.name for m in mazes])
     return best_all
-
-
-def load_best_params(results: Path | None = None) -> dict:
-    """Tuned parameters if tuning has been run, else {} (agents fall back to their defaults)."""
-    p = (results or RESULTS) / "tuning" / "best_params.yaml"
-    return yaml.safe_load(p.read_text()) if p.exists() else {}
 
 
 if __name__ == "__main__":

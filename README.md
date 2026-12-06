@@ -50,6 +50,7 @@ mazebench solve examples/cliff.json               # exact optimum only (A*/BFS +
 mazebench run --env examples/original.txt --algos all --seeds 10
 mazebench generate --size 15 --seed 3             # random solvable maze (print, or --out file)
 mazebench app                                     # web app on http://localhost:7860
+mazebench site                                    # the same app as a static site (Python runs in the browser)
 mazebench reproduce                               # every experiment + results/REPORT.md
 ```
 
@@ -229,30 +230,42 @@ per run and per job, a bounded job queue, one job at a time, and tighter caps fo
 
 ### Putting it online
 
-The app needs a server that stays running: jobs train in a background thread and keep their progress in
-memory while the page polls for it. That rules out serverless hosts such as Vercel. The [`Dockerfile`](Dockerfile)
-runs it anywhere that runs a container (Hugging Face Spaces, Render, Railway, Fly.io), with the demo caps on
-and CPU-only PyTorch:
+There are two ways, depending on whether the robots should train on a server or in the visitor's browser.
+
+**Free, with no server: the static build.** `mazebench site` writes `site/`, the same page with the same
+Python running in the visitor's browser ([Pyodide](https://pyodide.org), in web workers; see
+[`browser.py`](mazebench/app/browser.py) and [`local.js`](mazebench/app/static/local.js)). Any static host can
+serve it: Vercel, GitHub Pages, Netlify, a Hugging Face Static Space.
+
+```bash
+mazebench site
+```
+
+```bash
+npx vercel deploy site --prod
+```
+
+What changes against the server version: DQN and Double DQN are left out (PyTorch does not run in a
+browser); the first visit downloads about 30 MB (Pyodide, numpy, pandas, matplotlib, from the jsDelivr
+CDN), cached after that; training runs on the visitor's device in up to four workers, and stops if the tab
+closes. The numbers come from the same code: on the two examples compared (original and icy original), rankings,
+success and trap probabilities matched a native run exactly, and regret agreed to about 12 significant digits
+(WebAssembly floating point).
+`tests/test_browser.py` checks the browser module against `run_benchmark`. To try the build locally:
+`python -m http.server 8765 --directory site`.
+
+**With a server: Docker.** The [`Dockerfile`](Dockerfile) runs the full app (all nine robots, the server's CPU)
+anywhere that runs a container (Render, Railway, Fly.io, Hugging Face Docker Spaces, which need a paid plan
+for new accounts), with the demo caps on and CPU-only PyTorch. The server keeps jobs in memory while the
+page polls for them, so serverless hosts such as Vercel can't run this version.
 
 ```bash
 docker build -t mazebench .
 docker run -p 7860:7860 mazebench          # http://localhost:7860 ; add -e MAZEBENCH_LOCAL=1 to lift the caps
 ```
 
-On **Hugging Face Spaces**: create a Space with the Docker SDK, add this header to the top of the README.md you
-push to it, then push the repository to the Space's git remote.
-
-```yaml
----
-title: MazeBench
-sdk: docker
-app_port: 7860
----
-```
-
-The image includes `results/tuning/` when it is in the build, so the "tuned settings" option works only if
-tuning results are committed; without them each robot uses its default settings. Jobs live in memory, so
-running jobs and their results are lost when the container restarts or the Space goes to sleep.
+Both builds include `results/tuning/best_params.yaml` when it exists, so the "tuned settings" option works
+only if tuning has been run; without it each robot uses its default settings.
 
 ---
 

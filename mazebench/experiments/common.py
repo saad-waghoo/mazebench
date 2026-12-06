@@ -19,6 +19,12 @@ ROOT = Path(__file__).resolve().parents[2]
 RESULTS = ROOT / "results"
 
 
+def load_best_params(results: Path | None = None) -> dict:
+    """Tuned parameters if tuning has been run, else {} (agents fall back to their defaults)."""
+    p = (results or RESULTS) / "tuning" / "best_params.yaml"
+    return yaml.safe_load(p.read_text()) if p.exists() else {}
+
+
 def load_config(path: str | Path) -> dict:
     with open(path) as f:
         return yaml.safe_load(f)

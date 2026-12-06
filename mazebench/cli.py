@@ -7,6 +7,7 @@
     mazebench reproduce [e1 tuning e2 e3 e4 e5]
     mazebench report
     mazebench app
+    mazebench site
 """
 from __future__ import annotations
 
@@ -125,6 +126,12 @@ def cmd_app(a):
     return 0
 
 
+def cmd_site(a):
+    from .app.site import build
+    build(Path(a.out))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="mazebench", description="Benchmark RL agents on mazes against exact optima.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -173,6 +180,10 @@ def main(argv=None) -> int:
     p.add_argument("--port", type=int, default=7860)
     p.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 to serve other machines on your network")
     p.set_defaults(func=cmd_app)
+
+    p = sub.add_parser("site", help="build the static web app (Python runs in the browser; no server needed)")
+    p.add_argument("--out", default="site", help="output folder (default: site)")
+    p.set_defaults(func=cmd_site)
 
     a = ap.parse_args(argv)
     return a.func(a)
