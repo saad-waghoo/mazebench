@@ -13,6 +13,10 @@ MazeBench grew out of a team lab project (tabular Q-learning vs SARSA on one 10x
 [Credits](#credits)). The original script is kept unchanged in [`reference/maze_rl.py`](reference/maze_rl.py)
 and MazeBench reproduces its results exactly (E1).
 
+**Try it in your browser: [mazebench-alpha.vercel.app](https://mazebench-alpha.vercel.app)**. No install; the
+benchmark's own Python runs in the page (seven tabular robots; the DQN robots need a local install, see
+[Putting it online](#putting-it-online)).
+
 ---
 
 ## Framing: A* is the ground truth, RL is measured against it

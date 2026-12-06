@@ -56,7 +56,11 @@ def test_site_build(tmp_path, monkeypatch):
     names = zipfile.ZipFile(out / "mazebench.zip").namelist()
     assert "mazebench/app/browser.py" in names and "configs/demo_limits.yaml" in names and "examples/original.txt" in names
     assert not any("__pycache__" in n for n in names)
-    site.build(out)                                     # rebuilding its own folder is fine
+    (out / ".vercel").mkdir()
+    (out / ".vercel" / "project.json").write_text("{}")
+    (out / "stale.js").write_text("old")
+    site.build(out)                                     # rebuilding its own folder is fine...
+    assert (out / ".vercel" / "project.json").exists() and not (out / "stale.js").exists()   # ...and keeps the link
     other = tmp_path / "mine"
     other.mkdir()
     (other / "keep.txt").write_text("x")

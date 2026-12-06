@@ -21,6 +21,7 @@ from ..experiments.common import ROOT
 
 STATIC = Path(__file__).parent / "static"
 MARKER = ".mazebench-site"            # only a folder carrying this marker is ever emptied
+KEEP = {".vercel", ".gitignore"}      # what `vercel deploy` adds to the folder: kept across rebuilds
 WHEELS = ("gymnasium", "farama-notifications")
 
 
@@ -50,8 +51,10 @@ def build(out: Path) -> Path:
     if out.exists():
         if not (out / MARKER).exists():
             raise SystemExit(f"{out} exists and was not made by `mazebench site`; choose another --out")
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
+        for p in out.iterdir():          # rebuild, but keep a host's link to its project (vercel deploy writes .vercel/)
+            if p.name not in KEEP:
+                shutil.rmtree(p) if p.is_dir() else p.unlink()
+    out.mkdir(parents=True, exist_ok=True)
     (out / MARKER).write_text("made by `mazebench site`; safe to delete\n")
     for name in ("app.css", "app.js", "local.js", "py-worker.js"):
         shutil.copy2(STATIC / name, out / name)
