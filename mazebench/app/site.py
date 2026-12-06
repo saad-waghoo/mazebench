@@ -1,28 +1,29 @@
 """Build the static web app: the same page, with Python running in the visitor's browser (Pyodide).
 
-    mazebench site                # writes site/ ; serve it from any static host (Vercel, GitHub Pages, ...)
+    mazebench site                        # writes site/ ; serve it from any static host
+    python3 -m mazebench.app.site [out]   # the same, with nothing installed (how Vercel builds it on push)
 
 The folder holds the page (index.html, app.css, app.js), local.js + py-worker.js (which stand in for the
 server), mazebench.zip (this package plus configs/, examples/ and results/tuning/best_params.yaml) and
-the gymnasium wheels, which Pyodide does not ship. Pyodide itself loads from the jsDelivr CDN.
-DQN and Double DQN are left out: PyTorch does not run in the browser.
+the gymnasium wheels from vendor/wheels/, which Pyodide does not ship. Pyodide itself loads from the
+jsDelivr CDN. DQN and Double DQN are left out: PyTorch does not run in the browser.
+
+This module uses only the standard library, so the build needs no install. To update the vendored wheels:
+    pip download --no-deps --only-binary=:all: gymnasium==<version> farama-notifications==<version> -d vendor/wheels
 """
 from __future__ import annotations
 
 import json
 import shutil
-import subprocess
 import sys
 import zipfile
-from importlib.metadata import version
 from pathlib import Path
 
-from ..experiments.common import ROOT
-
+ROOT = Path(__file__).resolve().parents[2]
 STATIC = Path(__file__).parent / "static"
+VENDOR = ROOT / "vendor" / "wheels"
 MARKER = ".mazebench-site"            # only a folder carrying this marker is ever emptied
 KEEP = {".vercel", ".gitignore"}      # what `vercel deploy` adds to the folder: kept across rebuilds
-WHEELS = ("gymnasium", "farama-notifications")
 
 
 def bundle(dest: Path) -> int:
@@ -37,13 +38,14 @@ def bundle(dest: Path) -> int:
     return len(files)
 
 
-def fetch_wheels(dest: Path) -> list[str]:
-    """Download the pure-Python wheels of the installed gymnasium (and its notifier) from PyPI."""
+def copy_wheels(dest: Path) -> list[str]:
+    wheels = sorted(VENDOR.glob("*.whl"))
+    if not wheels:
+        raise SystemExit(f"no wheels in {VENDOR}; see the note at the top of {Path(__file__).name}")
     dest.mkdir(parents=True, exist_ok=True)
-    pins = [f"{name}=={version(name)}" for name in WHEELS]
-    subprocess.run([sys.executable, "-m", "pip", "download", "--quiet", "--no-deps", "--only-binary=:all:",
-                    "--dest", str(dest), *pins], check=True)
-    return sorted(p.name for p in dest.glob("*.whl"))
+    for w in wheels:
+        shutil.copy2(w, dest / w.name)
+    return [w.name for w in wheels]
 
 
 def build(out: Path) -> Path:
@@ -59,7 +61,7 @@ def build(out: Path) -> Path:
     for name in ("app.css", "app.js", "local.js", "py-worker.js"):
         shutil.copy2(STATIC / name, out / name)
     n = bundle(out / "mazebench.zip")
-    wheels = [f"wheels/{w}" for w in fetch_wheels(out / "wheels")]
+    wheels = [f"wheels/{w}" for w in copy_wheels(out / "wheels")]
     html = (STATIC / "index.html").read_text()
     for a, b in (('href="/static/app.css"', 'href="app.css"'), ('<a class="brand" href="/"', '<a class="brand" href="./"'),
                  ('<script src="/static/app.js"></script>',
@@ -71,3 +73,7 @@ def build(out: Path) -> Path:
     (out / "index.html").write_text(html)
     print(f"site: {out}  ({n} files in mazebench.zip, {len(wheels)} wheels)")
     return out
+
+
+if __name__ == "__main__":
+    build(Path(sys.argv[1] if len(sys.argv) > 1 else "site"))

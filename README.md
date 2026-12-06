@@ -359,6 +359,10 @@ mazebench site
 npx vercel deploy site --prod
 ```
 
+The live site ([mazebench-alpha.vercel.app](https://mazebench-alpha.vercel.app)) also redeploys on every push to
+`main`: [`vercel.json`](vercel.json) tells Vercel to run `python3 -m mazebench.app.site site`, which needs only
+the standard library (the gymnasium wheels are kept in [`vendor/wheels/`](vendor/wheels/)).
+
 What changes against the server version: DQN and Double DQN are left out (PyTorch does not run in a
 browser); the first visit downloads about 30 MB (Pyodide, numpy, pandas, matplotlib, from the jsDelivr
 CDN), cached after that; training runs on the visitor's device in up to four workers, and stops if the tab

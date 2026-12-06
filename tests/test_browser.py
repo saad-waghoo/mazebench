@@ -45,12 +45,14 @@ def test_browser_config_and_refusals():
     assert any("deep agents are disabled" in e for e in deep["__errors__"])
 
 
-def test_site_build(tmp_path, monkeypatch):
-    monkeypatch.setattr(site, "fetch_wheels", lambda dest: ["gymnasium-0-py3-none-any.whl"])   # no network
+def test_site_build(tmp_path):
     out = site.build(tmp_path / "site")
     html = (out / "index.html").read_text()
     assert '<script src="local.js"></script>' in html and 'href="app.css"' in html and "/static/" not in html
-    assert 'window.MB_WHEELS = ["wheels/gymnasium-0-py3-none-any.whl"]' in html
+    vendored = sorted(p.name for p in site.VENDOR.glob("*.whl"))
+    assert any(w.startswith("gymnasium-") for w in vendored)
+    assert f"window.MB_WHEELS = {json.dumps(['wheels/' + w for w in vendored])}" in html
+    assert sorted(p.name for p in (out / "wheels").iterdir()) == vendored
     for f in ("app.js", "app.css", "local.js", "py-worker.js"):
         assert (out / f).exists()
     names = zipfile.ZipFile(out / "mazebench.zip").namelist()
