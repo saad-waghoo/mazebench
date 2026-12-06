@@ -75,11 +75,21 @@ def summarize_e4(per_seed, cfg, algos) -> pd.DataFrame:
     return pd.DataFrame(out)
 
 
+def capped_note(cfg, algos) -> str:
+    """Say which agents were deliberately not run at the larger sizes (and why)."""
+    by_size = {}
+    for a, n in (cfg.get("max_size_per_algo") or {}).items():
+        if a in algos:
+            by_size.setdefault(n, []).append(pretty(a))
+    return "".join(f" {' and '.join(names)} {'was' if len(names) == 1 else 'were'} only run up to {n}x{n} "
+                   f"(`max_size_per_algo` in configs/e4.yaml), so larger sizes say not run." for n, names in by_size.items())
+
+
 def markdown(summary, cfg, algos) -> str:
     lines = ["Env steps until the greedy policy's exact success probability is >= 0.95 at every later checkpoint. "
              f"{cfg['mazes_per_size']} generated mazes per size x {len(cfg['seeds'])} seeds. Mean [95% bootstrap CI] "
              "over the runs that reached 95%, with how many did; runs that never reached it within the budget are "
-             "counted in 'reached', not in the mean.", "",
+             "counted in 'reached', not in the mean." + capped_note(cfg, algos), "",
              "| Size | Budget (env steps) | " + " | ".join(pretty(a) for a in algos) + " |",
              "|---|---|" + "---|" * len(algos)]
     for size in cfg["sizes"]:
@@ -91,10 +101,10 @@ def markdown(summary, cfg, algos) -> str:
             if r["runs"] == 0:
                 cells.append("not run")
             elif r["reached_95"] == 0:
-                cells.append(f"never (0/{r['runs']})")
+                cells.append(f"never (0/{int(r['runs'])})")
             else:
                 cells.append(f"{r['steps_to_95_mean']:,.0f} [{r['steps_to_95_ci_low']:,.0f}, "
-                             f"{r['steps_to_95_ci_high']:,.0f}] ({r['reached_95']}/{r['runs']})")
+                             f"{r['steps_to_95_ci_high']:,.0f}] ({int(r['reached_95'])}/{int(r['runs'])})")
         lines.append(f"| {size}x{size} | {budget:,} | " + " | ".join(cells) + " |")
     lines += ["", "Final greedy success probability at the end of the budget (mean [95% CI]):", "",
               "| Size | " + " | ".join(pretty(a) for a in algos) + " |", "|---|" + "---|" * len(algos)]
