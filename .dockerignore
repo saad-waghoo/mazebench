@@ -1,0 +1,11 @@
+# Allow-list: only what the web app needs goes into the image.
+*
+!requirements.txt
+!pyproject.toml
+!README.md
+!mazebench
+!configs
+!examples
+!results/tuning
+**/__pycache__
+**/*.pyc

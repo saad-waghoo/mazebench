@@ -227,6 +227,33 @@ and fall back to system fonts otherwise.
 Public-demo caps are in [`configs/demo_limits.yaml`](configs/demo_limits.yaml): maze size, seeds, env steps
 per run and per job, a bounded job queue, one job at a time, and tighter caps for DQN.
 
+### Putting it online
+
+The app needs a server that stays running: jobs train in a background thread and keep their progress in
+memory while the page polls for it. That rules out serverless hosts such as Vercel. The [`Dockerfile`](Dockerfile)
+runs it anywhere that runs a container (Hugging Face Spaces, Render, Railway, Fly.io), with the demo caps on
+and CPU-only PyTorch:
+
+```bash
+docker build -t mazebench .
+docker run -p 7860:7860 mazebench          # http://localhost:7860 ; add -e MAZEBENCH_LOCAL=1 to lift the caps
+```
+
+On **Hugging Face Spaces**: create a Space with the Docker SDK, add this header to the top of the README.md you
+push to it, then push the repository to the Space's git remote.
+
+```yaml
+---
+title: MazeBench
+sdk: docker
+app_port: 7860
+---
+```
+
+The image includes `results/tuning/` when it is in the build, so the "tuned settings" option works only if
+tuning results are committed; without them each robot uses its default settings. Jobs live in memory, so
+running jobs and their results are lost when the container restarts or the Space goes to sleep.
+
 ---
 
 ## Reproduction
