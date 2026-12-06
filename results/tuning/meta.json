@@ -1,0 +1,83 @@
+{
+  "timestamp": "2026-12-06 02:32:18",
+  "git_commit": "c0cd2db",
+  "code_dirty": false,
+  "python": "3.11.5",
+  "numpy": "2.4.6",
+  "platform": "macOS-26.6.2-arm64-arm-64bit",
+  "torch": "2.15.0",
+  "config": {
+    "experiment": "tuning",
+    "algos": [
+      "q_learning",
+      "sarsa",
+      "expected_sarsa",
+      "double_q",
+      "q_lambda",
+      "sarsa_lambda",
+      "dyna_q",
+      "dqn",
+      "double_dqn"
+    ],
+    "dev_mazes": [
+      {
+        "rows": 8,
+        "seed": 1000,
+        "n_traps": 2,
+        "wall_density": 0.35
+      },
+      {
+        "rows": 10,
+        "seed": 1001,
+        "n_traps": 2,
+        "wall_density": 0.35
+      },
+      {
+        "rows": 10,
+        "seed": 1002,
+        "n_traps": 2,
+        "wall_density": 0.35,
+        "slip_prob": 0.1
+      },
+      {
+        "rows": 12,
+        "seed": 1003,
+        "n_traps": 3,
+        "wall_density": 0.35,
+        "algorithm": "prim"
+      },
+      {
+        "rows": 12,
+        "seed": 1004,
+        "n_traps": 3,
+        "wall_density": 0.35,
+        "slip_prob": 0.2
+      },
+      {
+        "rows": 14,
+        "seed": 1005,
+        "n_traps": 3,
+        "wall_density": 0.4
+      }
+    ],
+    "tuning_seeds": [
+      100,
+      101
+    ],
+    "env_steps": 60000,
+    "n_trials": 25,
+    "n_trials_per_algo": {
+      "dqn": 12,
+      "double_dqn": 12
+    },
+    "sampler_seed": 0
+  },
+  "dev_maze_names": [
+    "backtracker_8x8_d0.35_t2_s1000",
+    "backtracker_10x10_d0.35_t2_s1001",
+    "backtracker_10x10_d0.35_t2_s1002",
+    "prim_12x12_d0.35_t3_s1003",
+    "backtracker_12x12_d0.35_t3_s1004",
+    "backtracker_14x14_d0.4_t3_s1005"
+  ]
+}

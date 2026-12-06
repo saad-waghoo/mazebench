@@ -201,7 +201,117 @@ All tables below are generated from the files in `results/` by `mazebench report
 per-seed CSVs in [`results/REPORT.md`](results/REPORT.md)). A cell that says **not run** was not run.
 
 <!-- RESULTS:START -->
-**not run** — run `mazebench reproduce`.
+### E1 — reproduction of the original project
+
+**27 of 27** numbers printed in the original report are reproduced (to the report's precision). Selected rows:
+
+| Metric | Algorithm | Original report | MazeBench |
+|---|---|---|---|
+| BFS optimal path length (steps) | - | 22 | 22 |
+| last-100 reward, mean over seeds | Q-learning | 78.5 | 78.5 |
+| last-100 reward, std over seeds | Q-learning | 0.12 | 0.12 |
+| last-100 success %, mean | Q-learning | 100.0 | 100.0 |
+| episodes to converge, mean | Q-learning | 335 | 335 |
+| seeds whose greedy path is optimal | Q-learning | 10 | 10 |
+| last-100 reward, mean over seeds | SARSA | 78.1 | 78.1 |
+| last-100 reward, std over seeds | SARSA | 0.89 | 0.89 |
+| last-100 success %, mean | SARSA | 99.8 | 99.8 |
+| episodes to converge, mean | SARSA | 337 | 337 |
+| seeds whose greedy path is optimal | SARSA | 10 | 10 |
+
+### E2 — per-maze benchmark
+
+Each cell: exact greedy success probability (mean over seeds) · mean env steps until success stays ≥ 95% (seeds that got there / seeds). Per-maze tables with CIs, regret and path gap are in `results/REPORT.md`.
+
+| Algorithm | `backtracker_15x15_d0.35_t3_s2000` | `cliff` | `mud_costs` | `multi_goal` | `original` | `original_slippery` | `prim_15x15_d0.35_t3_s2001` | `small` |
+|---|---|---|---|---|---|---|---|---|
+| Dyna-Q | 1.00 · 6.3k (10/10) **#1** | 1.00 · 1.2k (10/10) | 1.00 · 607 (10/10) | 1.00 · 1.2k (10/10) | 1.00 · 2.4k (10/10) **#1** | 0.95 · 60.0k (1/10) **#1** | 1.00 · 10.2k (10/10) | 1.00 · 608 (10/10) |
+| Q(λ) | 1.00 · 15.3k (10/10) | 1.00 · 1.7k (10/10) | 1.00 · 678 (10/10) **#1** | 1.00 · 1.2k (10/10) | 1.00 · 6.1k (10/10) | 0.85 · never (0/10) | 1.00 · 18.6k (10/10) | 1.00 · 672 (10/10) **#1** |
+| Q-learning | 1.00 · 20.7k (10/10) | 1.00 · 2.2k (10/10) | 1.00 · 737 (10/10) | 1.00 · 1.2k (10/10) | 1.00 · 7.1k (10/10) | 0.76 · never (0/10) | 1.00 · 25.2k (10/10) **#1** | 1.00 · 674 (10/10) |
+| Expected SARSA | 1.00 · 32.4k (10/10) | 1.00 · 2.4k (10/10) | 1.00 · 1.1k (10/10) | 1.00 · 1.2k (10/10) | 1.00 · 10.0k (10/10) | 0.95 · never (0/10) | 0.99 · 35.7k (9/10) | 1.00 · 1.3k (10/10) |
+| SARSA(λ) | 1.00 · 50.1k (10/10) | 1.00 · 3.5k (10/10) | 1.00 · 1.3k (10/10) | 1.00 · 1.2k (10/10) | 1.00 · 13.7k (10/10) | 0.95 · never (0/10) | 1.00 · 60.6k (10/10) | 1.00 · 1.8k (10/10) |
+| Double Q | 1.00 · 65.7k (10/10) | 0.90 · 9.0k (9/10) | 1.00 · 1.8k (10/10) | 1.00 · 1.3k (10/10) | 1.00 · 19.2k (10/10) | 0.85 · never (0/10) | 1.00 · 81.3k (10/10) | 1.00 · 1.4k (10/10) |
+| SARSA | 0.90 · 33.3k (9/10) | 1.00 · 2.5k (10/10) | 1.00 · 1.4k (10/10) | 1.00 · 1.2k (10/10) | 1.00 · 9.4k (10/10) | 0.95 · never (0/10) | 1.00 · 35.1k (10/10) | 1.00 · 1.1k (10/10) |
+| Double DQN | 0.70 · 54.9k (7/10) | 1.00 · 7.3k (10/10) **#1** | 1.00 · 3.2k (10/10) | 1.00 · 3.8k (10/10) **#1** | 0.60 · 15.2k (6/10) | 0.85 · never (0/10) | 0.40 · 42.8k (4/10) | 1.00 · 3.4k (10/10) |
+| DQN | 0.20 · 111.0k (2/10) | 1.00 · 13.2k (10/10) | 1.00 · 6.7k (10/10) | 1.00 · 9.4k (10/10) | 0.80 · 35.1k (8/10) | 0.76 · never (0/10) | 0.20 · 111.0k (2/10) | 1.00 · 9.0k (10/10) |
+
+### E3 — stochasticity and traps
+
+`cliff`: exact trap probability of the greedy policy / visitation-weighted distance to the nearest trap (mean over seeds). Optimal = value iteration on the true slippery MDP.
+
+*tuned, decaying ε*
+
+| slip | Optimal (VI) | Q-learning | SARSA | Expected SARSA |
+|---|---|---|---|---|
+| 0.0 | 0.000 / 1.18 | 0.000 / 1.40 | 0.000 / 2.05 | 0.000 / 2.08 |
+| 0.1 | 0.057 / 2.21 | 0.029 / 1.82 | 0.045 / 2.12 | 0.055 / 2.18 |
+| 0.2 | 0.111 / 2.26 | 0.011 / 1.89 | 0.022 / 1.91 | 0.012 / 2.01 |
+| 0.3 | 0.000 / 2.02 | 0.000 / 2.07 | 0.018 / 2.18 | 0.000 / 2.19 |
+
+*constant ε = 0.1*
+
+| slip | Optimal (VI) | Q-learning | SARSA | Expected SARSA |
+|---|---|---|---|---|
+| 0.0 | 0.000 / 1.18 | 0.000 / 1.47 | 0.000 / 2.08 | 0.000 / 2.08 |
+| 0.1 | 0.057 / 2.21 | 0.043 / 2.06 | 0.049 / 2.48 | 0.053 / 2.25 |
+| 0.2 | 0.111 / 2.26 | 0.025 / 2.10 | 0.090 / 2.57 | 0.056 / 2.28 |
+| 0.3 | 0.000 / 2.02 | 0.001 / 2.21 | 0.022 / 2.35 | 0.000 / 2.32 |
+
+`original`: exact trap probability of the greedy policy / visitation-weighted distance to the nearest trap (mean over seeds). Optimal = value iteration on the true slippery MDP.
+
+*tuned, decaying ε*
+
+| slip | Optimal (VI) | Q-learning | SARSA | Expected SARSA |
+|---|---|---|---|---|
+| 0.0 | 0.000 / 8.14 | 0.000 / 8.14 | 0.000 / 8.50 | 0.000 / 8.21 |
+| 0.1 | 0.053 / 8.85 | 0.042 / 9.63 | 0.053 / 8.61 | 0.053 / 8.62 |
+| 0.2 | 0.111 / 8.84 | 0.089 / 9.35 | 0.100 / 8.51 | 0.111 / 8.64 |
+| 0.3 | 0.176 / 8.83 | 0.035 / 7.35 | 0.071 / 8.06 | 0.124 / 8.43 |
+
+*constant ε = 0.1*
+
+| slip | Optimal (VI) | Q-learning | SARSA | Expected SARSA |
+|---|---|---|---|---|
+| 0.0 | 0.000 / 8.14 | 0.000 / 8.14 | 0.000 / 7.84 | 0.000 / 8.14 |
+| 0.1 | 0.053 / 8.85 | 0.032 / 8.99 | 0.047 / 8.11 | 0.042 / 8.64 |
+| 0.2 | 0.111 / 8.84 | 0.087 / 9.05 | 0.100 / 8.18 | 0.167 / 7.48 |
+| 0.3 | 0.176 / 8.83 | 0.071 / 8.73 | 0.106 / 8.08 | 0.141 / 8.55 |
+
+### E4 — scaling with maze size
+
+Env steps until the greedy policy's exact success probability is >= 0.95 at every later checkpoint. 3 generated mazes per size x 10 seeds. Mean [95% bootstrap CI] over the runs that reached 95%, with how many did; runs that never reached it within the budget are counted in 'reached', not in the mean. DQN and Double DQN were only run up to 15x15 (`max_size_per_algo` in configs/e4.yaml), so larger sizes say not run.
+
+| Size | Budget (env steps) | Q-learning | SARSA | Expected SARSA | Double Q | Q(λ) | SARSA(λ) | Dyna-Q | DQN | Double DQN |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 5x5 | 20,000 | 1,817 [1,702, 1,932] (30/30) | 2,357 [2,225, 2,489] (30/30) | 2,364 [2,176, 2,564] (30/30) | 3,016 [2,784, 3,245] (30/30) | 1,615 [1,508, 1,718] (30/30) | 3,797 [3,689, 3,891] (30/30) | 703 [634, 769] (30/30) | 14,880 [14,493, 15,265] (27/30) | 5,253 [4,872, 5,694] (29/30) |
+| 10x10 | 60,000 | 4,972 [4,377, 5,573] (30/30) | 7,331 [6,251, 8,490] (30/30) | 6,976 [6,141, 7,855] (30/30) | 15,141 [13,371, 17,081] (29/30) | 4,093 [3,612, 4,610] (30/30) | 9,728 [8,086, 11,489] (30/30) | 1,733 [1,532, 1,935] (30/30) | 20,198 [17,087, 24,506] (22/30) | 11,642 [9,029, 14,691] (22/30) |
+| 15x15 | 150,000 | 24,916 [24,418, 25,416] (30/30) | 40,619 [39,418, 41,919] (30/30) | 36,120 [35,223, 36,922] (30/30) | 70,687 [68,834, 72,553] (29/30) | 20,522 [20,121, 20,920] (30/30) | 67,122 [64,324, 69,822] (30/30) | 7,443 [6,940, 7,948] (30/30) | 121,029 [102,027, 141,024] (3/30) | 64,413 [46,423, 83,565] (13/30) |
+| 20x20 | 300,000 | 48,223 [46,025, 50,226] (30/30) | 78,029 [73,230, 82,630] (30/30) | 71,029 [66,821, 75,048] (30/30) | 138,651 [130,654, 146,258] (30/30) | 38,226 [35,828, 40,625] (30/30) | 135,229 [123,631, 146,639] (30/30) | 14,227 [13,031, 15,420] (30/30) | not run | not run |
+| 25x25 | 500,000 | 96,695 [94,030, 99,030] (30/30) | 211,028 [176,365, 251,359] (30/30) | 150,370 [144,701, 155,708] (30/30) | 276,382 [268,721, 283,724] (30/30) | 75,702 [73,701, 77,701] (30/30) | 290,359 [278,028, 302,024] (30/30) | 29,028 [27,359, 30,695] (30/30) | not run | not run |
+| 30x30 | 800,000 | 137,091 [134,422, 139,759] (30/30) | 252,175 [228,451, 285,281] (29/30) | 217,101 [213,362, 220,832] (30/30) | 398,994 [393,128, 404,332] (30/30) | 102,960 [100,290, 105,633] (30/30) | 405,896 [397,891, 413,367] (30/30) | 35,244 [32,586, 37,910] (30/30) | not run | not run |
+
+### E5 — generalisation to unseen mazes
+
+9x9 mazes (wall density 0.35, 2 traps). Test set: 50 unseen mazes (generator seeds 6000-6049); training mazes come from a disjoint range starting at 5000. Each DQN: 400,000 env steps in total, 10 seeds. Per seed, metrics are averaged over test mazes; table shows mean ± std [95% bootstrap CI] over seeds. *Solved* = fraction of mazes with exact success probability >= 0.95.
+
+| Method | Env steps on each test maze | Success prob. | Mazes solved | Path gap vs A* (solved) | Regret |
+|---|---|---|---|---|---|
+| A*/BFS (needs the full map) | 0 (planning) | 1.000 | 1.000 (50/50) | 0 | — |
+| DQN trained on N=10 mazes (zero-shot) | 0 | 0.000 ± 0.000 [0.000, 0.000] | 0.000 ± 0.000 [0.000, 0.000] | n/a | 92.46 ± 11.68 [84.94, 99.37] |
+| DQN trained on N=100 mazes (zero-shot) | 0 | 0.000 ± 0.000 [0.000, 0.000] | 0.000 ± 0.000 [0.000, 0.000] | n/a | 75.97 ± 10.54 [69.60, 82.71] |
+| DQN trained on N=1000 mazes (zero-shot) | 0 | 0.000 ± 0.000 [0.000, 0.000] | 0.000 ± 0.000 [0.000, 0.000] | n/a | 70.22 ± 9.98 [63.92, 76.13] |
+| Q-learning from scratch on each test maze | 1,000 | 0.000 ± 0.000 [0.000, 0.000] | 0.000 ± 0.000 [0.000, 0.000] | n/a | 44.21 ± 2.50 [42.66, 45.76] |
+| Q-learning from scratch on each test maze | 2,000 | 0.008 ± 0.013 [0.000, 0.016] | 0.008 ± 0.013 [0.000, 0.016] | n/a | 36.53 ± 1.11 [35.89, 37.25] |
+| Q-learning from scratch on each test maze | 5,000 | 0.292 ± 0.018 [0.280, 0.302] | 0.292 ± 0.018 [0.280, 0.302] | n/a | 22.59 ± 1.34 [21.84, 23.46] |
+| Q-learning from scratch on each test maze | 10,000 | 0.942 ± 0.011 [0.936, 0.948] | 0.942 ± 0.011 [0.936, 0.948] | n/a | 1.00 ± 0.24 [0.87, 1.15] |
+| Q-learning from scratch on each test maze | 20,000 | 1.000 ± 0.000 [1.000, 1.000] | 1.000 ± 0.000 [1.000, 1.000] | n/a | 0.00 ± 0.00 [0.00, 0.00] |
+| Q-learning from scratch on each test maze | 50,000 | 1.000 ± 0.000 [1.000, 1.000] | 1.000 ± 0.000 [1.000, 1.000] | n/a | 0.00 ± 0.00 [0.00, 0.00] |
+| Dyna-Q from scratch on each test maze | 1,000 | 0.074 ± 0.018 [0.062, 0.084] | 0.074 ± 0.018 [0.062, 0.084] | n/a | 57.29 ± 3.21 [55.53, 59.45] |
+| Dyna-Q from scratch on each test maze | 2,000 | 0.642 ± 0.059 [0.604, 0.676] | 0.642 ± 0.059 [0.604, 0.676] | n/a | 14.17 ± 2.77 [12.53, 15.93] |
+| Dyna-Q from scratch on each test maze | 5,000 | 1.000 ± 0.000 [1.000, 1.000] | 1.000 ± 0.000 [1.000, 1.000] | n/a | 0.04 ± 0.07 [0.00, 0.09] |
+| Dyna-Q from scratch on each test maze | 10,000 | 1.000 ± 0.000 [1.000, 1.000] | 1.000 ± 0.000 [1.000, 1.000] | n/a | 0.04 ± 0.07 [0.00, 0.09] |
+| Dyna-Q from scratch on each test maze | 20,000 | 1.000 ± 0.000 [1.000, 1.000] | 1.000 ± 0.000 [1.000, 1.000] | n/a | 0.04 ± 0.07 [0.00, 0.09] |
+| Dyna-Q from scratch on each test maze | 50,000 | 1.000 ± 0.000 [1.000, 1.000] | 1.000 ± 0.000 [1.000, 1.000] | n/a | 0.04 ± 0.07 [0.00, 0.09] |
 <!-- RESULTS:END -->
 
 ---

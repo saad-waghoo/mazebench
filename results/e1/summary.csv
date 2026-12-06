@@ -1,0 +1,11 @@
+algo,metric,mean,std,ci_low,ci_high,n,n_missing
+q_learning,last100_reward,78.484,0.120349,78.41,78.555,10,0
+q_learning,last100_success_pct,100,0,100,100,10,0
+q_learning,converge_episode,335.1,63.2968,299.4,376.8,10,0
+q_learning,regret,0,0,0,0,10,0
+q_learning,train_seconds,0.138627,0.00145196,0.137731,0.139509,10,0
+sarsa,last100_reward,78.115,0.88561,77.503,78.45,10,0
+sarsa,last100_success_pct,99.8,0.6,99.4,100,10,0
+sarsa,converge_episode,336.9,61.7842,301.7,377.2,10,0
+sarsa,regret,0,0,0,0,10,0
+sarsa,train_seconds,0.129649,0.00197048,0.128442,0.130873,10,0

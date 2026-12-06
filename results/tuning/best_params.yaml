@@ -1,0 +1,41 @@
+double_dqn:
+  batch_size: 128
+  eps_frac: 0.5815137750511643
+  lr: 0.000117435531923606
+  target_update: 250
+double_q:
+  alpha: 0.2613276059744299
+  eps_frac: 0.7927556276912623
+  eps_schedule: linear_steps
+dqn:
+  batch_size: 64
+  eps_frac: 0.5
+  lr: 0.0005
+  target_update: 1000
+dyna_q:
+  alpha: 0.07016115851310568
+  eps_decay: 0.9558113239844864
+  eps_schedule: exp
+  planning_steps: 50
+expected_sarsa:
+  alpha: 0.17117789315586177
+  eps_decay: 0.9766992759668479
+  eps_schedule: exp
+q_lambda:
+  alpha: 0.274864990506626
+  eps_decay: 0.9608484226140888
+  eps_schedule: exp
+  lam: 0.30203701303169506
+q_learning:
+  alpha: 0.3062198852504347
+  eps_decay: 0.9720083067536756
+  eps_schedule: exp
+sarsa:
+  alpha: 0.1574952366380142
+  eps_decay: 0.9611920230968278
+  eps_schedule: exp
+sarsa_lambda:
+  alpha: 0.03642317547451551
+  eps_decay: 0.9661266248635464
+  eps_schedule: exp
+  lam: 0.45630383586588347

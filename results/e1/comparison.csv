@@ -1,0 +1,28 @@
+metric,algo,reported,reproduced,match
+BFS optimal path length (steps),-,22,22,True
+seed 0: first100_reward,q_learning,-364.9,-364.9,True
+seed 0: last100_reward,q_learning,78.4,78.4,True
+seed 0: first100_success_pct,q_learning,24.0,24.0,True
+seed 0: last100_success_pct,q_learning,100.0,100.0,True
+seed 0: first100_steps,q_learning,145.7,145.7,True
+seed 0: last100_steps,q_learning,22.3,22.25 (rounds to 22.3),True
+seed 0: converge_episode,q_learning,290,290,True
+seed 0: greedy_steps,q_learning,22,22,True
+"last-100 reward, mean over seeds",q_learning,78.5,78.5,True
+"last-100 reward, std over seeds",q_learning,0.12,0.12,True
+"last-100 success %, mean",q_learning,100.0,100.0,True
+"episodes to converge, mean",q_learning,335,335,True
+"episodes to converge, min",q_learning,271,271,True
+"episodes to converge, max",q_learning,476,476,True
+"episodes to converge, per seed",q_learning,"[290, 399, 287, 277, 382, 476, 356, 310, 271, 303]","[290, 399, 287, 277, 382, 476, 356, 310, 271, 303]",True
+seeds whose greedy policy reaches goal,q_learning,10,10,True
+seeds whose greedy path is optimal,q_learning,10,10,True
+"last-100 reward, mean over seeds",sarsa,78.1,78.1,True
+"last-100 reward, std over seeds",sarsa,0.89,0.89,True
+"last-100 success %, mean",sarsa,99.8,99.8,True
+"episodes to converge, mean",sarsa,337,337,True
+"episodes to converge, min",sarsa,267,267,True
+"episodes to converge, max",sarsa,470,470,True
+"episodes to converge, per seed",sarsa,"[267, 280, 325, 378, 335, 280, 327, 470, 411, 296]","[267, 280, 325, 378, 335, 280, 327, 470, 411, 296]",True
+seeds whose greedy policy reaches goal,sarsa,10,10,True
+seeds whose greedy path is optimal,sarsa,10,10,True
