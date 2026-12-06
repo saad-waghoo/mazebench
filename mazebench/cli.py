@@ -120,8 +120,8 @@ def cmd_report(a):
 
 
 def cmd_app(a):
-    from .app.app import launch
-    launch(share=a.share, port=a.port)
+    from .app.server import launch
+    launch(port=a.port, host=a.host)
     return 0
 
 
@@ -171,7 +171,7 @@ def main(argv=None) -> int:
 
     p = sub.add_parser("app", help="launch the web app")
     p.add_argument("--port", type=int, default=7860)
-    p.add_argument("--share", action="store_true")
+    p.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 to serve other machines on your network")
     p.set_defaults(func=cmd_app)
 
     a = ap.parse_args(argv)

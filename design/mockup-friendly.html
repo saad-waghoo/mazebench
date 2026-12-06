@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MazeBench — friendly mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #FBF5EA; --surface: #FFFFFF; --sunk: #F4ECDD; --line: #E8DCC6; --ink: #1E2A3A; --ink-2: #546072; --ink-3: #8C93A0;
+  --tomato: #E8553D; --tomato-ink: #FFFFFF; --mustard: #F2B544; --leaf: #3E9B5F; --sky: #6CA6D9; --trap: #E06A4E;
+  --board: #EADDC6; --floor: #FFFCF5; --wall: #263449; --wall-edge: #17212F;
+  --a1: #E8553D; --a2: #3D7DD8; --a3: #D0950C; --a4: #8B6CCF; --a5: #2E8C8C;
+  --head: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  --mono: "DM Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #141A23; --surface: #1C2430; --sunk: #232D3B; --line: #2E3A4A; --ink: #F3EEE4; --ink-2: #B5BCC7; --ink-3: #7C8696;
+  --board: #2A3545; --floor: #EFE7D8; --wall: #0E141C; --wall-edge: #070A0F;
+  --a2: #6FA3EE; --a3: #F2B544; --a4: #B39AF0; --a5: #5DBDBD;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; }
+.num, .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-family: var(--head); margin: 0; letter-spacing: -0.015em; }
+button { font: inherit; color: inherit; }
+.detail-only { display: none !important; }
+body.detailed .detail-only { display: revert !important; }
+body.detailed .simple-only { display: none !important; }
+
+.wrap { max-width: 1280px; margin: 0 auto; padding: 14px 24px 56px; }
+.sample { display: inline-block; font: 500 10.5px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--tomato);
+  border: 1.5px dashed var(--tomato); border-radius: 4px; padding: 3px 5px; vertical-align: 2px; margin-left: 6px; }
+.mocknote { font-size: 13px; color: var(--ink-2); background: var(--sunk); border-radius: 10px; padding: 8px 12px; margin: 12px 0 0; }
+
+/* ------------------------------------------------ top bar */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font-size: 24px; font-weight: 800; }
+.brand p { margin: 0; color: var(--ink-2); font-size: 14px; }
+.toggles { display: flex; gap: 8px; align-items: center; }
+.switch { display: inline-flex; background: var(--sunk); border-radius: 10px; padding: 3px; }
+.switch button { border: 0; background: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13.5px; color: var(--ink-2);
+  display: inline-flex; align-items: center; gap: 6px; }
+.switch button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 0 var(--line); }
+
+/* ------------------------------------------------ layout */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 352px; grid-template-areas: "board panel" "results panel"; gap: 0 28px; margin-top: 16px; }
+.boardcol { grid-area: board; }
+.results { grid-area: results; }
+.panel { grid-area: panel; align-self: start; position: sticky; top: 14px; background: var(--surface); border: 1px solid var(--line);
+  border-radius: 16px; overflow: hidden; }
+
+/* board */
+.boardbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-bottom: 10px; }
+.boardbar h2 { font-size: 19px; font-weight: 700; }
+.boardbar h2 small { font: 400 13px var(--body); color: var(--ink-3); margin-left: 8px; }
+.views { display: inline-flex; gap: 4px; background: var(--sunk); padding: 3px; border-radius: 10px; }
+.views button { border: 0; background: none; padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 13.5px; color: var(--ink-2); }
+.views button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 700; box-shadow: 0 1px 0 var(--line); }
+.boardframe { background: var(--board); border-radius: 18px; padding: 12px; }
+#maze { display: block; width: 100%; height: auto; max-height: 76vh; }
+.keyrow { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 13.5px; color: var(--ink-2); align-items: center; }
+.keyrow span { display: inline-flex; align-items: center; gap: 6px; }
+.keyrow i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; }
+.keyrow .ln { width: 20px; height: 4px; border-radius: 2px; }
+.hint { font-size: 13.5px; color: var(--ink-2); margin: 6px 0 0; }
+.readout { font: 12.5px var(--mono); color: var(--ink-3); min-height: 18px; margin-top: 4px; }
+
+/* ------------------------------------------------ panel */
+.psec { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.psec h3 { font-size: 15.5px; font-weight: 700; display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.psec h3 .mono { font-size: 11.5px; color: var(--ink-3); font-weight: 400; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 0 -18px 12px; padding: 0 14px; }
+.tabs button { border: 0; background: none; padding: 7px 8px 9px; cursor: pointer; font-size: 14px; color: var(--ink-2); border-bottom: 2.5px solid transparent;
+  margin-bottom: -1px; }
+.tabs button[aria-pressed="true"] { color: var(--ink); font-weight: 700; border-color: var(--tomato); }
+.thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.thumb { border: 1.5px solid var(--line); background: var(--bg); border-radius: 10px; padding: 6px 6px 5px; cursor: pointer; text-align: left; }
+.thumb svg { display: block; width: 100%; height: 46px; }
+.thumb b { display: block; font-size: 12px; margin-top: 4px; line-height: 1.2; }
+.thumb small { color: var(--ink-3); font-size: 11px; }
+.thumb[aria-pressed="true"] { border-color: var(--tomato); background: color-mix(in srgb, var(--tomato) 7%, var(--surface)); }
+.okline { display: flex; gap: 8px; align-items: center; font-size: 13.5px; margin-top: 10px; color: var(--ink-2); }
+.okline .dot { width: 18px; height: 18px; border-radius: 50%; background: var(--leaf); color: #fff; display: inline-grid; place-items: center; font-size: 12px; flex: none; }
+.field { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; margin: 10px 0; }
+.field label { font-size: 14px; }
+.field input, .field select { font: 14px var(--mono); background: var(--bg); color: var(--ink); border: 1.5px solid var(--line); border-radius: 8px; padding: 5px 8px; width: 92px; text-align: right; }
+.btn2 { border: 1.5px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; cursor: pointer; font-weight: 700; font-size: 14px; }
+.btn2:hover { border-color: var(--ink-3); }
+.brushes { display: flex; gap: 6px; flex-wrap: wrap; }
+.brushes button { display: inline-flex; gap: 6px; align-items: center; border: 1.5px solid var(--line); background: var(--surface); border-radius: 9px; padding: 6px 9px; cursor: pointer; font-size: 13.5px; }
+.brushes button[aria-pressed="true"] { border-color: var(--ink); font-weight: 700; }
+.brushes i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.drop { border: 2px dashed var(--line); border-radius: 12px; padding: 22px 12px; text-align: center; color: var(--ink-2); font-size: 14px; }
+.drop b { color: var(--ink); }
+
+/* learners */
+.learner { display: grid; grid-template-columns: 14px 1fr auto; gap: 2px 10px; align-items: center; padding: 7px 0; }
+.learner + .learner { border-top: 1px dashed var(--line); }
+.learner .sw { width: 12px; height: 12px; border-radius: 50%; }
+.learner b { font-size: 14.5px; }
+.learner b .mono { font-size: 11.5px; color: var(--ink-3); font-weight: 400; margin-left: 6px; }
+.learner p { grid-column: 2; margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.35; }
+.tog { width: 36px; height: 21px; border-radius: 11px; background: var(--line); border: 0; position: relative; cursor: pointer; grid-row: 1 / span 2; grid-column: 3; padding: 0; }
+.tog::after { content: ""; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.tog[aria-checked="true"] { background: var(--leaf); }
+.tog[aria-checked="true"]::after { left: 18px; }
+.more { border: 0; background: none; color: var(--ink-2); font-size: 13.5px; cursor: pointer; padding: 6px 0 0; text-decoration: underline; text-underline-offset: 3px; }
+
+/* training settings */
+.stepper { display: inline-flex; align-items: center; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+.stepper button { border: 0; background: var(--sunk); width: 32px; height: 32px; cursor: pointer; font-size: 18px; line-height: 1; }
+.stepper span { width: 40px; text-align: center; font: 500 15px var(--mono); }
+.setting { margin: 12px 0 14px; }
+.setting .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.setting .lbl { font-size: 14.5px; font-weight: 700; }
+.setting .lbl .mono { font-weight: 400; font-size: 11.5px; color: var(--ink-3); margin-left: 6px; }
+.setting p { margin: 2px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.seg3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.seg3 button { border: 1.5px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 4px; cursor: pointer; font-size: 13.5px; }
+.seg3 button small { display: block; font: 11px var(--mono); color: var(--ink-3); }
+.seg3 button[aria-pressed="true"] { border-color: var(--ink); font-weight: 700; background: var(--bg); }
+input[type=range] { width: 100%; accent-color: var(--ink); margin: 8px 0 0; }
+.ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-3); }
+
+/* go */
+.go { padding: 16px 18px 18px; }
+.start { width: 100%; border: 0; background: var(--tomato); color: var(--tomato-ink); border-radius: 12px; padding: 13px; font: 800 17px var(--head);
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 3px 0 #B83E2A; }
+.start:active { transform: translateY(2px); box-shadow: 0 1px 0 #B83E2A; }
+.gonote { text-align: center; font-size: 13px; color: var(--ink-2); margin-top: 10px; }
+.lanes { margin-top: 14px; display: grid; gap: 8px; }
+.lane { display: grid; grid-template-columns: 112px 1fr 44px; gap: 8px; align-items: center; font-size: 13px; }
+.lane .track { height: 10px; background: var(--sunk); border-radius: 6px; position: relative; }
+.lane .track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; }
+.lane .track b { position: absolute; top: 50%; width: 16px; height: 16px; border-radius: 50%; transform: translate(-50%, -50%); border: 2.5px solid var(--surface); }
+.lane .num { text-align: right; color: var(--ink-3); font-size: 12px; }
+pre.log { margin: 12px 0 0; font: 11.5px/1.6 var(--mono); color: var(--ink-2); background: var(--sunk); border-radius: 8px; padding: 8px 10px; overflow: auto; }
+
+/* ------------------------------------------------ results */
+.results { margin-top: 36px; }
+.headline { display: flex; gap: 16px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; }
+.headline .medal { flex: none; }
+.headline h2 { font-size: 22px; font-weight: 800; line-height: 1.2; }
+.headline p { margin: 4px 0 0; color: var(--ink-2); font-size: 14.5px; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+.fact { background: var(--sunk); border-radius: 14px; padding: 12px 14px; }
+.fact span { font-size: 13px; color: var(--ink-2); }
+.fact b { display: block; font: 800 24px/1.15 var(--head); margin: 2px 0; }
+.fact b .num { font: 500 22px var(--mono); }
+.fact small { color: var(--ink-3); font-size: 12.5px; }
+.rh { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: 30px 0 10px; }
+.rh h2 { font-size: 19px; font-weight: 700; }
+.rh p { margin: 0; color: var(--ink-2); font-size: 13.5px; }
+
+.board-list { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 6px 18px; }
+.rowr { display: grid; grid-template-columns: 34px minmax(130px, 1.2fr) 1fr 1.6fr; gap: 12px; align-items: center; padding: 12px 0; }
+.rowr + .rowr { border-top: 1px dashed var(--line); }
+.place { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 15px var(--head); background: var(--sunk); color: var(--ink-2); }
+.place.p1 { background: var(--mustard); color: #3A2A00; }
+.who b { font-size: 15.5px; display: flex; align-items: center; gap: 8px; }
+.who b i { width: 11px; height: 11px; border-radius: 50%; }
+.who small { color: var(--ink-3); font-size: 12.5px; }
+.stat { font-size: 13.5px; color: var(--ink-2); }
+.stat b { color: var(--ink); font-family: var(--mono); font-weight: 500; font-size: 15px; }
+.stat .ci { font: 11.5px var(--mono); color: var(--ink-3); }
+.pbar { height: 12px; background: var(--sunk); border-radius: 7px; overflow: hidden; margin-top: 4px; }
+.pbar i { display: block; height: 100%; border-radius: 7px; }
+.tbl-note { font-size: 12.5px; color: var(--ink-3); margin: 8px 2px 0; }
+table.tech { width: 100%; border-collapse: collapse; font: 12.5px var(--mono); margin-top: 12px; }
+table.tech th { text-align: right; color: var(--ink-3); font-weight: 400; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.tech td { text-align: right; padding: 6px 8px; border-bottom: 1px dashed var(--line); white-space: nowrap; }
+table.tech th:first-child, table.tech td:first-child { text-align: left; }
+.techwrap { overflow-x: auto; }
+
+.figs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.fig { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.fig h3 { font-size: 15.5px; font-weight: 700; }
+.fig p { margin: 2px 0 8px; font-size: 13px; color: var(--ink-2); }
+.fig svg { display: block; width: 100%; height: auto; }
+svg text { font-family: var(--body); }
+svg text.m { font-family: var(--mono); }
+.dl { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.dl a { text-decoration: none; color: var(--ink); display: inline-flex; gap: 10px; align-items: center; border: 1.5px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 14px; }
+.dl a b { display: block; font-size: 14.5px; }
+.dl a small { color: var(--ink-3); font-size: 12.5px; }
+
+@media (max-width: 1180px) { .figs { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) {
+  .wrap { padding: 12px 14px 48px; }
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "panel" "results"; }
+  .panel { position: static; margin-top: 18px; }
+  .facts { grid-template-columns: minmax(0, 1fr); }
+  .rowr { grid-template-columns: 34px 1fr; }
+  .rowr .stat { grid-column: 2; }
+  .brand p { display: none; }
+  .boardframe { padding: 8px; border-radius: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="var(--wall)"/>
+        <path d="M8 8h18v6M8 8v18h10M14 14v6h6M26 20v6h-4" stroke="var(--floor)" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="26" cy="26" r="2.6" fill="var(--tomato)"/></svg>
+      <div><h1>MazeBench</h1><p>Teach robots to escape a maze, then compare them with the perfect route.</p></div>
+    </div>
+    <div class="toggles">
+      <div class="switch" role="group" aria-label="View"><button data-view="simple" aria-pressed="true">Simple</button><button data-view="detailed">Detailed</button></div>
+      <div class="switch" role="group" aria-label="Theme">
+        <button data-theme-btn="light" aria-label="Light"><svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3.2" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3"/></g></svg></button>
+        <button data-theme-btn="dark" aria-label="Dark"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M13.5 10.2A6 6 0 0 1 5.8 2.5a6 6 0 1 0 7.7 7.7z" fill="currentColor"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <p class="mocknote">Mockup. The maze, its shortest route (22 steps) and the "perfect" value map are real, computed from the original maze. Anything marked <span class="sample" style="margin:0">sample</span> is made-up data to show the layout.</p>
+
+  <div class="layout">
+    <!-- ===================================================== board -->
+    <section class="boardcol">
+      <div class="boardbar">
+        <h2>Original lab maze <small>10 × 10 · 1 trap</small></h2>
+        <div class="views" role="group" aria-label="What to show">
+          <button data-layer="routes" aria-pressed="true">Routes</button>
+          <button data-layer="moves">Moves</button>
+          <button data-layer="value">Heat map</button>
+          <button data-layer="replay">▶ Replay</button>
+        </div>
+      </div>
+      <div class="boardframe"><svg id="maze" role="img" aria-label="The maze"></svg></div>
+      <div class="keyrow" id="key"></div>
+      <p class="hint" id="hint"></p>
+      <div class="readout detail-only" id="readout"></div>
+    </section>
+
+    <!-- ===================================================== panel -->
+    <aside class="panel">
+      <div class="psec">
+        <h3>Maze <span class="mono detail-only">valid · 60 states</span></h3>
+        <div class="tabs" role="group" aria-label="Maze source" id="modes">
+          <button data-mode="pick" aria-pressed="true">Pick one</button><button data-mode="make">Make one</button><button data-mode="draw">Draw</button><button data-mode="upload">Upload</button>
+        </div>
+        <div data-pane="pick"><div class="thumbs" id="thumbs"></div></div>
+        <div data-pane="make" hidden>
+          <div class="field"><label>Size</label><input value="12 × 12"></div>
+          <div class="field"><label>Traps</label><input value="2"></div>
+          <div class="field detail-only"><label>wall_density · algorithm</label><input value="0.35" style="width:70px"></div>
+          <div style="display:flex;gap:8px"><button class="btn2" style="flex:1">Surprise me</button><button class="btn2" style="flex:1">Make maze</button></div>
+        </div>
+        <div data-pane="draw" hidden>
+          <div class="brushes" role="group" aria-label="Brush">
+            <button aria-pressed="true"><i style="background:var(--wall)"></i>Wall</button><button><i style="background:var(--floor);border:1px solid var(--line)"></i>Floor</button>
+            <button><i style="background:var(--trap)"></i>Trap</button><button><i style="background:var(--leaf)"></i>Goal</button><button><i style="background:var(--sky)"></i>Start</button>
+          </div>
+          <p class="hint">Click squares on the maze to paint them.</p>
+          <button class="btn2" style="margin-top:8px">Start from an empty 8 × 8 grid</button>
+        </div>
+        <div data-pane="upload" hidden>
+          <div class="drop"><b>Drop a maze file here</b><br>.txt, .json or .csv — <a href="#">see the format</a></div>
+        </div>
+        <div class="okline"><span class="dot">✓</span><span>Looks good. The shortest safe route is <b>22 steps</b>.</span></div>
+      </div>
+
+      <div class="psec">
+        <h3>Who's learning? <span class="mono" id="nsel">4 of 9</span></h3>
+        <div id="learners"></div>
+        <button class="more" id="moreBtn">Show all 9 learners</button>
+      </div>
+
+      <div class="psec">
+        <h3>Training</h3>
+        <div class="setting">
+          <div class="row"><span class="lbl">Tries per learner<span class="mono detail-only">seeds</span></span>
+            <span class="stepper"><button aria-label="fewer">−</button><span>3</span><button aria-label="more">+</button></span></div>
+          <p>Each try starts from scratch. More tries = fairer comparison.</p>
+        </div>
+        <div class="setting">
+          <div class="row"><span class="lbl">Practice time<span class="mono detail-only">train_steps</span></span></div>
+          <div class="seg3"><button>Short<small>10k steps</small></button><button aria-pressed="true">Medium<small>30k steps</small></button><button>Long<small>100k steps</small></button></div>
+        </div>
+        <div class="setting">
+          <div class="row"><span class="lbl">Slippery floor<span class="mono detail-only">slip_p</span></span><span class="num">0.00</span></div>
+          <input type="range" min="0" max="0.5" step="0.05" value="0" aria-label="Slippery floor">
+          <div class="ends"><span>Dry</span><span>Icy</span></div>
+          <p>On a slippery floor a move can slide sideways, so careful routes away from traps pay off.</p>
+        </div>
+        <label class="detail-only" style="font-size:13.5px;display:flex;gap:8px;align-items:center"><input type="checkbox" checked> Use settings tuned on practice mazes <span class="mono" style="color:var(--ink-3);font-size:11.5px">tuned_params</span></label>
+      </div>
+
+      <div class="go">
+        <button class="start"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 2.5v11l9.5-5.5z" fill="currentColor"/></svg>Start training</button>
+        <div class="gonote">4 learners × 3 tries · about 10 seconds <span class="sample">sample</span></div>
+        <div class="lanes" id="lanes"></div>
+        <pre class="log detail-only" id="log"></pre>
+      </div>
+    </aside>
+
+    <!-- ===================================================== results -->
+    <section class="results">
+      <div class="headline">
+        <svg class="medal" width="52" height="52" viewBox="0 0 52 52" aria-hidden="true"><path d="M16 4h8l4 14h-8zM36 4h-8l-4 14h8z" fill="var(--a2)"/>
+          <circle cx="26" cy="32" r="15" fill="var(--mustard)"/><circle cx="26" cy="32" r="10.5" fill="none" stroke="#C88A12" stroke-width="2"/>
+          <text x="26" y="37.5" text-anchor="middle" font-size="15" font-weight="800" fill="#3A2A00" style="font-family:var(--head)">1</text></svg>
+        <div>
+          <h2>Dyna-Q learned the shortest route fastest. <span class="sample">sample</span></h2>
+          <p>All 4 learners reached the goal in every try. Dyna-Q needed about 2,200 steps of practice; SARSA needed four times as many.</p>
+        </div>
+      </div>
+      <div class="facts">
+        <div class="fact"><span>Perfect route (A*, knows the map)</span><b><span class="num">22</span> steps</b><small>the target to beat</small></div>
+        <div class="fact"><span>Dyna-Q's route</span><b><span class="num">22</span> steps</b><small>as short as possible <span class="sample">sample</span></small></div>
+        <div class="fact"><span>Total training time</span><b><span class="num">9.8</span> s</b><small>12 training runs <span class="sample">sample</span></small></div>
+      </div>
+
+      <div class="rh"><h2>Leaderboard</h2><p>Ranked by how reliably they reach the goal, then by how good their route is.</p></div>
+      <div class="board-list" id="ranking"></div>
+      <div class="techwrap detail-only"><table class="tech" id="tech"></table></div>
+      <p class="tbl-note detail-only">Mean over 3 seeds, 95% bootstrap CI in brackets. success, regret and P(trap) are computed exactly from the maze model for each greedy policy. regret = J(π*) − J(π).</p>
+
+      <div class="rh"><h2>How fast they learned</h2><p>Each line is the average of 3 tries; the soft band shows how much tries varied.</p></div>
+      <div class="figs">
+        <div class="fig"><h3>Chance of reaching the goal</h3><p>after this much practice <span class="sample">sample</span></p><svg id="c-success"></svg></div>
+        <div class="fig"><h3>Distance from perfect</h3><p>regret: reward lost vs. the best possible play, lower is better <span class="sample">sample</span></p><svg id="c-regret"></svg></div>
+      </div>
+
+      <div class="rh"><h2>What the robot thinks</h2><p>Greener squares are ones the robot expects to escape from quickly. Arrows show the move it would make.</p></div>
+      <div class="figs">
+        <div class="fig"><h3>Dyna-Q's map after training</h3><p>learned value of each square <span class="sample">sample</span></p><svg id="v-learned"></svg></div>
+        <div class="fig"><h3>The perfect map</h3><p>exact values from value iteration, using the full map</p><svg id="v-opt"></svg></div>
+      </div>
+
+      <div class="dl">
+        <a href="#"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span><b>Full report</b><small>.zip · tables, charts, all numbers</small></span></a>
+        <a href="#"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 3v10M5.5 8.5L10 13l4.5-4.5M4 16.5h12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span><b>Best robot's moves</b><small>.json · its choice in every square</small></span></a>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const D = {"grid":["S.#.....#.",".##.###.#.","....#...#.",".####.#...","......#.#.",".####.#.#.",".#....#.#.",".#.####.#.",".#......T.","...####.#G"],"astar":[[0,0],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[3,5],[2,5],[2,6],[2,7],[3,7],[3,8],[3,9],[4,9],[5,9],[6,9],[7,9],[8,9],[9,9]],"V":{"0,0":20.87,"0,1":18.82,"0,3":38.52,"0,4":41.6,"0,5":44.84,"0,6":48.26,"0,7":51.85,"0,9":59.61,"1,0":23.02,"1,3":35.59,"1,7":55.63,"1,9":63.8,"2,0":25.28,"2,1":27.67,"2,2":30.17,"2,3":32.82,"2,5":51.85,"2,6":55.63,"2,7":59.61,"2,9":68.21,"3,0":27.67,"3,5":48.26,"3,7":63.8,"3,8":68.21,"3,9":72.85,"4,0":30.17,"4,1":32.82,"4,2":35.59,"4,3":38.52,"4,4":41.6,"4,5":44.84,"4,7":59.61,"4,9":77.74,"5,0":27.67,"5,5":41.6,"5,7":55.63,"5,9":82.88,"6,0":25.28,"6,2":30.17,"6,3":32.82,"6,4":35.59,"6,5":38.52,"6,7":51.85,"6,9":88.3,"7,0":23.02,"7,2":27.67,"7,7":48.26,"7,9":94.0,"8,0":20.87,"8,2":30.17,"8,3":32.82,"8,4":35.59,"8,5":38.52,"8,6":41.6,"8,7":44.84,"8,9":100.0,"9,0":23.02,"9,1":25.28,"9,2":27.67,"9,7":41.6},"pi":{"0,0":1,"0,1":2,"0,3":3,"0,4":3,"0,5":3,"0,6":3,"0,7":1,"0,9":1,"1,0":1,"1,3":0,"1,7":1,"1,9":1,"2,0":1,"2,1":3,"2,2":3,"2,3":0,"2,5":3,"2,6":3,"2,7":1,"2,9":1,"3,0":1,"3,5":0,"3,7":3,"3,8":3,"3,9":1,"4,0":3,"4,1":3,"4,2":3,"4,3":3,"4,4":3,"4,5":0,"4,7":0,"4,9":1,"5,0":0,"5,5":0,"5,7":0,"5,9":1,"6,0":0,"6,2":3,"6,3":3,"6,4":3,"6,5":0,"6,7":0,"6,9":1,"7,0":0,"7,2":0,"7,7":0,"7,9":1,"8,0":0,"8,2":3,"8,3":3,"8,4":3,"8,5":3,"8,6":3,"8,7":0,"8,9":1,"9,0":3,"9,1":3,"9,2":0,"9,7":0},"alts":[[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[9,1],[9,2],[8,2],[8,3],[8,4],[8,5],[8,6],[8,7],[7,7],[6,7],[5,7],[4,7],[3,7],[3,8],[3,9],[4,9],[5,9],[6,9],[7,9],[8,9],[9,9]]],"examples":{"original.txt":{"grid":["S.#.....#.",".##.###.#.","....#...#.",".####.#...","......#.#.",".####.#.#.",".#....#.#.",".#.####.#.",".#......T.","...####.#G"],"slip":0.0},"original_slippery.json":{"grid":["S.#.....#.",".##.###.#.","....#...#.",".####.#...","......#.#.",".####.#.#.",".#....#.#.",".#.####.#.",".#......T.","...####.#G"],"slip":0.1},"cliff.json":{"grid":["..........","..........","..........","STTTTTTTTG"],"slip":0.0},"multi_goal.json":{"grid":["S....#....",".##.##.##.",".#.......G",".#.####.#.","G#...T....","...#.##.#.",".#.......#"],"slip":0.0},"mud_costs.json":{"grid":["S.....G",".#####.","......."],"slip":0.0},"small.csv":{"grid":["S..#.","##.#.",".....",".##T.","....G"],"slip":0.0}}};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const VIR = ["#FFF3DA","#FCE6B0","#F7D486","#EFC25F","#D3B648","#A6AB45","#77994A","#4E8549","#336E42","#1F5638"];   // sand → mustard → green, lightness falls steadily
+function viridis(t) { t = Math.max(0, Math.min(1, t)) * 9; const i = Math.min(Math.floor(t), 8), f = t - i, h = (s, k) => parseInt(s.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgb(${[0,1,2].map(k => Math.round(h(VIR[i],k) + f * (h(VIR[i+1],k) - h(VIR[i],k)))).join(",")})`; }
+
+// ------------------------------------------------ sample data (made up, for layout only)
+const ALL = [
+  {key: "q_learning", name: "Q-learning", desc: "Learns from the best move it could make next. Bold.", on: true},
+  {key: "sarsa", name: "SARSA", desc: "Learns from the move it actually makes. More careful near traps.", on: true},
+  {key: "expected_sarsa", name: "Expected SARSA", desc: "Averages over its possible next moves. Steady.", on: true},
+  {key: "dyna_q", name: "Dyna-Q", desc: "Replays memories to practise in its head. Learns fast.", on: true},
+  {key: "double_q", name: "Double Q-learning", desc: "Two opinions per move, so it's less over-confident.", more: true},
+  {key: "q_lambda", name: "Q(λ)", desc: "Spreads each reward back along the recent path.", more: true},
+  {key: "sarsa_lambda", name: "SARSA(λ)", desc: "Careful learner with a memory of the recent path.", more: true},
+  {key: "dqn", name: "DQN", desc: "A small neural network instead of a table. Slower.", more: true},
+  {key: "double_dqn", name: "Double DQN", desc: "DQN with two opinions per move.", more: true},
+];
+const AG = [   // SAMPLE results
+  {key: "dyna_q", name: "Dyna-Q", color: "--a1", path: D.astar, succ: 1, ci: [1, 1], reg: 0, gap: 0, need: 2225, k: 3, wall: 7.8, t50: 1700},
+  {key: "q_learning", name: "Q-learning", color: "--a2", path: D.astar, succ: 1, ci: [1, 1], reg: 0, gap: 0, need: 6615, k: 3, wall: 0.5, t50: 5200},
+  {key: "expected_sarsa", name: "Expected SARSA", color: "--a4", path: D.astar, succ: 1, ci: [1, 1], reg: 0, gap: 0, need: 9610, k: 3, wall: 0.7, t50: 8200},
+  {key: "sarsa", name: "SARSA", color: "--a3", path: D.alts[0], succ: 0.667, ci: [0, 1], reg: 4.12, gap: 8, need: 9029, k: 2, wall: 0.4, t50: 7400},
+];
+const shown = new Set(AG.map(a => a.key));
+
+// ------------------------------------------------ the board
+const ARROW = {0: [0, -1], 1: [0, 1], 2: [-1, 0], 3: [1, 0]};
+function robot(svg, x, y, s) {
+  const g = el("g", {transform: `translate(${x} ${y}) scale(${s / 40})`}, svg);
+  el("line", {x1: 0, y1: -14, x2: 0, y2: -20, stroke: css("--wall"), "stroke-width": 2.4, "stroke-linecap": "round"}, g);
+  el("circle", {cx: 0, cy: -21, r: 3.2, fill: css("--tomato")}, g);
+  el("rect", {x: -13, y: -14, width: 26, height: 22, rx: 7, fill: css("--mustard"), stroke: css("--wall"), "stroke-width": 2.4}, g);
+  el("circle", {cx: -5, cy: -4, r: 2.6, fill: css("--wall")}, g); el("circle", {cx: 5, cy: -4, r: 2.6, fill: css("--wall")}, g);
+  el("path", {d: "M-4 3 Q0 6 4 3", stroke: css("--wall"), "stroke-width": 2, fill: "none", "stroke-linecap": "round"}, g);
+  el("rect", {x: -9, y: 9, width: 18, height: 8, rx: 3, fill: css("--wall")}, g);
+}
+function drawMaze(svg, grid, o = {}) {
+  const R = grid.length, C = Math.max(...grid.map(r => r.length)), cell = o.cell || 60, gap = o.gap ?? Math.max(1.5, cell * 0.06);
+  const pad = o.indices ? cell * 0.42 : 0, W = pad + C * cell, H = pad + R * cell + (o.scale ? 40 : 0);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
+  const X = c => pad + c * cell, Y = r => pad + r * cell, cx = c => X(c) + cell / 2, cy = r => Y(r) + cell / 2, rad = cell * 0.16;
+  let lo = 0, hi = 1; const vals = o.values; if (vals) { const v = Object.values(vals); lo = Math.min(...v); hi = Math.max(...v); }
+  const tOf = k => (vals[k] - lo) / (hi - lo || 1);
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const ch = grid[r][c] || ".", x = X(c) + gap / 2, y = Y(r) + gap / 2, s = cell - gap, k = `${r},${c}`;
+    if (ch === "#") { el("rect", {x, y, width: s, height: s, rx: rad, fill: css("--wall-edge")}, svg);
+      el("rect", {x, y, width: s, height: s - cell * 0.1, rx: rad, fill: css("--wall")}, svg); continue; }
+    let fill = css("--floor");
+    if (ch === "G") fill = css("--leaf"); else if (ch === "T") fill = css("--trap"); else if (ch === "S") fill = css("--sky");
+    else if (vals && vals[k] !== undefined) fill = viridis(tOf(k));
+    el("rect", {x, y, width: s, height: s, rx: rad, fill}, svg);
+    if (cell < 24) continue;
+    if (ch === "G") {   // flag
+      el("line", {x1: cx(c) - cell * .12, y1: cy(r) + cell * .26, x2: cx(c) - cell * .12, y2: cy(r) - cell * .26, stroke: "#fff", "stroke-width": cell * .05, "stroke-linecap": "round"}, svg);
+      el("path", {d: `M${cx(c) - cell * .12} ${cy(r) - cell * .26}L${cx(c) + cell * .22} ${cy(r) - cell * .14}L${cx(c) - cell * .12} ${cy(r) - cell * .02}Z`, fill: "#fff"}, svg);
+    } else if (ch === "T") {   // spikes
+      const b = cy(r) + cell * .2, w = cell * .14;
+      for (const dx of [-1, 0, 1]) el("path", {d: `M${cx(c) + dx * w * 1.6 - w / 2 * 1.4} ${b}L${cx(c) + dx * w * 1.6} ${b - cell * .34}L${cx(c) + dx * w * 1.6 + w / 2 * 1.4} ${b}Z`, fill: "#fff"}, svg);
+    } else if (ch === "S" && !o.robotAt) {
+      el("path", {d: `M${cx(c) - cell * .2} ${cy(r) + cell * .16}V${cy(r) - cell * .02}L${cx(c)} ${cy(r) - cell * .2}L${cx(c) + cell * .2} ${cy(r) - cell * .02}V${cy(r) + cell * .16}Z`, fill: "#fff"}, svg);
+    }
+  }
+  if (o.indices) {
+    for (let c = 0; c < C; c++) { const t = el("text", {x: cx(c), y: pad * .68, "text-anchor": "middle", "font-size": cell * .2, fill: css("--ink-3"), class: "m"}, svg); t.textContent = c; }
+    for (let r = 0; r < R; r++) { const t = el("text", {x: pad * .6, y: cy(r) + cell * .07, "text-anchor": "middle", "font-size": cell * .2, fill: css("--ink-3"), class: "m"}, svg); t.textContent = r; }
+  }
+  if (o.policy) for (const k in o.policy) {
+    const [r, c] = k.split(",").map(Number); if (grid[r][c] !== ".") continue;
+    const [dx, dy] = ARROW[o.policy[k]], x = cx(c), y = cy(r), L = cell * .16;
+    const col = vals ? (tOf(k) > .6 ? "#FFFFFF" : "#1E2A3A") : css("--ink-3");
+    el("path", {d: `M${x - dx * L - dy * L} ${y - dy * L + dx * L}L${x + dx * L} ${y + dy * L}L${x - dx * L + dy * L} ${y - dy * L - dx * L}`,
+      stroke: col, "stroke-width": cell * .065, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round"}, svg);
+  }
+  const line = (pts, a, off) => el("polyline", Object.assign({points: pts.map(([r, c]) => `${cx(c) + off},${cy(r) + off}`).join(" "), fill: "none",
+    "stroke-linecap": "round", "stroke-linejoin": "round"}, a), svg);
+  (o.agents || []).forEach((a, i, arr) => line(a.path, {stroke: css(a.color), "stroke-width": cell * .085, opacity: .95}, (i - (arr.length - 1) / 2) * cell * .085));
+  if (o.astar) line(D.astar, {stroke: css("--wall"), "stroke-width": cell * .05, "stroke-dasharray": `${cell * .02} ${cell * .12}`}, 0);
+  if (o.robotAt) robot(svg, cx(o.robotAt[1]), cy(o.robotAt[0]) + cell * .05, cell * .82);
+  if (o.scale && vals) {
+    const y0 = pad + R * cell + 14, w = Math.min(C * cell * .6, 260), n = 48;
+    for (let i = 0; i < n; i++) el("rect", {x: pad + i * w / n, y: y0, width: w / n + .5, height: 8, fill: viridis(i / (n - 1))}, svg);
+    [["far from the exit", "start", 0], ["close to the exit", "end", w]].forEach(([s, a, x]) => { const t = el("text", {x: pad + x, y: y0 + 24, "text-anchor": a, "font-size": 12, fill: css("--ink-2")}, svg); t.textContent = s; });
+  }
+}
+
+// ------------------------------------------------ charts
+function chart(svg, {series, yMax, ref, symlog, ylab}) {
+  svg.innerHTML = "";
+  const W = Math.round(Math.max(320, Math.min(620, svg.clientWidth || 480))), H = Math.round(Math.max(220, W * .52));
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const m = {l: 40, r: 110, t: 10, b: 30}, iw = W - m.l - m.r, ih = H - m.t - m.b, xMax = 30000;
+  const f = symlog ? v => Math.log10(1 + v) : v => v, X = x => m.l + iw * x / xMax, Y = y => m.t + ih * (1 - f(y) / f(yMax));
+  for (const y of (symlog ? [0, 1, 10, 100] : [0, .5, 1])) {
+    el("line", {x1: m.l, x2: m.l + iw, y1: Y(y), y2: Y(y), stroke: css("--line"), "stroke-dasharray": y ? "3 4" : ""}, svg);
+    const t = el("text", {x: m.l - 8, y: Y(y) + 4, "text-anchor": "end", "font-size": 11.5, fill: css("--ink-3"), class: "m"}, svg);
+    t.textContent = symlog ? y : `${y * 100}%`;
+  }
+  for (let x = 0; x <= xMax; x += 10000) { const t = el("text", {x: X(x), y: H - 8, "text-anchor": "middle", "font-size": 11.5, fill: css("--ink-3"), class: "m"}, svg); t.textContent = x ? `${x / 1000}k` : "0"; }
+  const xl = el("text", {x: m.l + iw, y: H - 8, "text-anchor": "end", "font-size": 11.5, fill: css("--ink-3")}, svg); xl.textContent = "";
+  if (ref !== undefined) { el("line", {x1: m.l, x2: m.l + iw, y1: Y(ref), y2: Y(ref), stroke: css("--ink-2"), "stroke-width": 1.2, "stroke-dasharray": "6 4"}, svg);
+    const t = el("text", {x: m.l + 4, y: Y(ref) - 5, "font-size": 11.5, fill: css("--ink-2")}, svg); t.textContent = ylab; }
+  const ends = [];
+  for (const s of series) {
+    const col = css(s.color), P = s.x.map((x, i) => [X(x), Y(s.mean[i])]);
+    const sm = pts => pts.map(([x, y], i) => (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1)).join("");
+    el("path", {d: sm(s.x.map((x, i) => [X(x), Y(s.hi[i])])) + sm(s.x.map((x, i) => [X(x), Y(s.lo[i])]).reverse()).replace("M", "L") + "Z", fill: col, opacity: .14}, svg);
+    el("path", {d: sm(P), stroke: col, "stroke-width": 2.6, fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round"}, svg);
+    el("circle", {cx: P[P.length - 1][0], cy: P[P.length - 1][1], r: 3.5, fill: col}, svg);
+    ends.push({y: P[P.length - 1][1], s, col});
+  }
+  ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 15);
+  const over = ends.length ? ends[ends.length - 1].y - (m.t + ih) : 0; if (over > 0) ends.forEach(e => e.y -= over);
+  for (const e of ends) { const t = el("text", {x: m.l + iw + 8, y: e.y + 4, "font-size": 12.5, "font-weight": 700, fill: e.col}, svg); t.textContent = e.s.name; }
+}
+function curves(kind) {   // SAMPLE curves
+  return AG.map(a => { const x = [...Array(61).keys()].map(i => i * 500), m = x.map(v => 1 / (1 + Math.exp(-(v - a.t50) / 650)));
+    if (kind === "s") return {...a, x, mean: m, lo: m.map(v => Math.max(0, v - 1.2 * v * (1 - v))), hi: m.map(v => Math.min(1, v + 1.2 * v * (1 - v)))};
+    const r = m.map(v => 60 * (1 - v) ** 2); return {...a, x, mean: r, lo: r.map(v => v * .5), hi: r.map(v => Math.min(100, v * 1.7))}; });
+}
+
+// ------------------------------------------------ panel bits
+function learners() {
+  const box = document.getElementById("learners"), showMore = box.dataset.more === "1";
+  const col = k => (AG.find(a => a.key === k) || {}).color;
+  box.innerHTML = ALL.filter(a => !a.more || showMore).map(a => `<div class="learner"><span class="sw" style="background:${col(a.key) ? `var(${col(a.key)})` : "var(--ink-3)"}"></span>
+    <b>${a.name}<span class="mono detail-only">${a.key}</span></b><button class="tog" role="switch" aria-checked="${!!a.on}" aria-label="${a.name}" data-k="${a.key}"></button><p>${a.desc}</p></div>`).join("");
+  box.querySelectorAll(".tog").forEach(t => t.onclick = () => { const a = ALL.find(x => x.key === t.dataset.k); a.on = !a.on; learners(); });
+  document.getElementById("nsel").textContent = `${ALL.filter(a => a.on).length} of 9`;
+  document.getElementById("moreBtn").textContent = showMore ? "Show fewer" : "Show all 9 learners";
+}
+document.getElementById("moreBtn").onclick = () => { const b = document.getElementById("learners"); b.dataset.more = b.dataset.more === "1" ? "0" : "1"; learners(); };
+const EXN = {"original.txt": ["Original lab maze", "10×10"], "original_slippery.json": ["Icy original", "10×10 · slippery"], "cliff.json": ["Cliff walk", "4×10"],
+  "multi_goal.json": ["Two exits", "7×10"], "mud_costs.json": ["Mud field", "3×7"], "small.csv": ["Tiny maze", "5×5"]};
+function thumbs() {
+  const box = document.getElementById("thumbs"); box.innerHTML = "";
+  for (const f in D.examples) {
+    const b = document.createElement("button"); b.className = "thumb"; b.setAttribute("aria-pressed", f === "original.txt");
+    b.innerHTML = `<svg></svg><b>${EXN[f][0]}</b><small>${EXN[f][1]}</small>`; box.appendChild(b);
+    drawMaze(b.querySelector("svg"), D.examples[f].grid, {cell: 10, gap: 1.2});
+    b.onclick = () => box.querySelectorAll(".thumb").forEach(t => t.setAttribute("aria-pressed", t === b));
+  }
+}
+function lanes() {
+  const prog = {dyna_q: .7, q_learning: 1, expected_sarsa: 1, sarsa: 1};   // SAMPLE
+  document.getElementById("lanes").innerHTML = AG.map(a => `<div class="lane"><span>${a.name}</span><div class="track"><i style="width:${prog[a.key] * 100}%;background:color-mix(in srgb, var(${a.color}) 35%, transparent)"></i><b style="left:${prog[a.key] * 100}%;background:var(${a.color})"></b></div><span class="num">${prog[a.key] === 1 ? "done" : Math.round(prog[a.key] * 100) + "%"}</span></div>`).join("");
+}
+
+// ------------------------------------------------ results
+function ranking() {
+  const maxNeed = Math.max(...AG.map(a => a.need));
+  document.getElementById("ranking").innerHTML = AG.map((a, i) => `<div class="rowr">
+    <span class="place ${i ? "" : "p1"}">${i + 1}</span>
+    <div class="who"><b><i style="background:var(${a.color})"></i>${a.name}</b><small>${a.gap ? `route ${22 + a.gap} steps (${a.gap} longer than perfect)` : "found the perfect route"}</small></div>
+    <div class="stat">Reaches goal<br><b>${Math.round(a.succ * 100)}%</b> <span class="ci detail-only">[${a.ci[0].toFixed(2)}, ${a.ci[1].toFixed(2)}]</span></div>
+    <div class="stat">Practice needed <span class="detail-only ci">(${a.k}/3 seeds)</span><br><b>${a.need.toLocaleString("en-US")}</b> steps
+      <div class="pbar"><i style="width:${a.need / maxNeed * 100}%;background:var(${a.color})"></i></div></div></div>`).join("") +
+    `<p class="tbl-note simple-only" style="margin:0 0 8px">Sample data. Switch to <b>Detailed</b> for confidence intervals, regret and trap risk.</p>`;
+  const best = (f, m) => m(...AG.map(f)), B = (c, s) => c ? `<b>${s}</b>` : s;
+  const bs = best(a => a.succ, Math.max), br = best(a => a.reg, Math.min), bn = best(a => a.need, Math.min), bw = best(a => a.wall, Math.min);
+  document.getElementById("tech").innerHTML = `<tr><th>agent</th><th>success</th><th>regret</th><th>Δpath</th><th>P(trap)</th><th>steps→95</th><th>wall s</th></tr>` +
+    AG.map(a => `<tr><td>${a.key}</td><td>${B(a.succ === bs, a.succ.toFixed(3))} [${a.ci[0].toFixed(3)}, ${a.ci[1].toFixed(3)}]</td><td>${B(a.reg === br, a.reg.toFixed(2))}</td><td>+${a.gap}</td><td>0.000</td><td>${B(a.need === bn, a.need.toLocaleString("en-US"))} ${a.k}/3</td><td>${B(a.wall === bw, a.wall.toFixed(1))}</td></tr>`).join("");
+}
+
+// ------------------------------------------------ wiring
+let layer = "routes", timer = null;
+const HINTS = {routes: "Dotted line: the perfect route, worked out with the full map. Coloured lines: the route each robot learned on its own.",
+  moves: "The move the perfect player makes from every square.",
+  value: "Greener squares are closer to escaping. Arrows show the best move.",
+  replay: "Dyna-Q walking its learned route from the start."};
+function key() {
+  const k = document.getElementById("key");
+  const base = `<span><i style="background:var(--sky)"></i>Start</span><span><i style="background:var(--leaf)"></i>Goal</span><span><i style="background:var(--trap)"></i>Trap</span><span><i style="background:var(--wall)"></i>Wall</span>`;
+  k.innerHTML = layer === "routes" ? `<span><i class="ln" style="background:repeating-linear-gradient(90deg,var(--wall) 0 2px,transparent 2px 6px)"></i>Perfect route · 22</span>` +
+    AG.map(a => `<label style="display:inline-flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-a="${a.key}" ${shown.has(a.key) ? "checked" : ""} style="accent-color:var(${a.color})"><i class="ln" style="background:var(${a.color})"></i>${a.name} · ${a.path.length - 1}</label>`).join("") + ` <span class="sample">sample</span>` : base;
+  k.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? shown.add(i.dataset.a) : shown.delete(i.dataset.a); board(); });
+  document.getElementById("hint").textContent = HINTS[layer];
+}
+function board(at) {
+  const detailed = document.body.classList.contains("detailed"), o = {cell: 60, indices: detailed};
+  if (layer === "routes") Object.assign(o, {astar: true, agents: AG.filter(a => shown.has(a.key))});
+  if (layer === "moves") o.policy = D.pi;
+  if (layer === "value") Object.assign(o, {values: D.V, policy: D.pi});
+  if (layer === "replay") { const i = at ?? 0; Object.assign(o, {robotAt: D.astar[Math.min(i, D.astar.length - 1)], agents: [{...AG[0], path: D.astar.slice(0, Math.min(i, D.astar.length - 1) + 1)}]}); }
+  drawMaze(document.getElementById("maze"), D.grid, o);
+  if (layer !== "replay" && layer !== "routes") return;
+  if (layer === "routes") { const s = D.grid; }
+}
+function renderAll() {
+  key(); board(); thumbs(); learners(); lanes(); ranking();
+  chart(document.getElementById("c-success"), {series: curves("s"), yMax: 1, ref: 1, ylab: "perfect"});
+  chart(document.getElementById("c-regret"), {series: curves("r"), yMax: 100, ref: 0, symlog: true, ylab: "perfect"});
+  const fakeV = {}; for (const k in D.V) { const [r, c] = k.split(",").map(Number); fakeV[k] = D.V[k] - ((r * 7 + c * 3) % 5) * 1.3; }   // SAMPLE
+  drawMaze(document.getElementById("v-learned"), D.grid, {cell: 40, values: fakeV, policy: D.pi, scale: true});
+  drawMaze(document.getElementById("v-opt"), D.grid, {cell: 40, values: D.V, policy: D.pi, scale: true});
+}
+document.querySelectorAll(".views button").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".views button").forEach(x => x.setAttribute("aria-pressed", x === b)); layer = b.dataset.layer; clearInterval(timer); key(); board();
+  if (layer === "replay") { let i = 0; timer = setInterval(() => { board(i); i = (i + 1) % (D.astar.length + 8); }, 180); }
+});
+document.querySelectorAll("#modes button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#modes button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll("[data-pane]").forEach(p => p.hidden = p.dataset.pane !== b.dataset.mode);
+});
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => {
+  document.querySelectorAll("[data-view]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.body.classList.toggle("detailed", b.dataset.view === "detailed"); renderAll();
+});
+document.getElementById("maze").addEventListener("mousemove", e => {
+  if (!document.body.classList.contains("detailed")) return;
+  const svg = e.currentTarget, p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const q = p.matrixTransform(svg.getScreenCTM().inverse()), pad = 60 * .42, c = Math.floor((q.x - pad) / 60), r = Math.floor((q.y - pad) / 60), k = `${r},${c}`;
+  const ch = (D.grid[r] || "")[c]; document.getElementById("readout").textContent = ch === undefined ? "" :
+    `(${r}, ${c}) ${{"#": "wall", ".": "floor", S: "start", G: "goal", T: "trap"}[ch]}` + (D.V[k] !== undefined ? `   V* ${D.V[k].toFixed(2)}   π* ${"↑↓←→"[D.pi[k]]}` : "");
+});
+function setTheme(t) { document.documentElement.dataset.theme = t; document.querySelectorAll("[data-theme-btn]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeBtn === t)); renderAll(); }
+document.querySelectorAll("[data-theme-btn]").forEach(b => b.onclick = () => setTheme(b.dataset.themeBtn));
+document.getElementById("log").textContent = "14:02:11  start  4 agents × 3 seeds, 30k steps\n14:02:12  done   q_learning      s0  0.5 s\n14:02:13  done   expected_sarsa  s2  0.7 s\n14:02:19  run    dyna_q          s2  21k/30k\n(sample log)";
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+setTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+</script>
+</body>
+</html>

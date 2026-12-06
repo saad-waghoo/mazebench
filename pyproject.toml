@@ -15,3 +15,6 @@ mazebench = "mazebench.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["mazebench*"]
+
+[tool.setuptools.package-data]
+"mazebench.app" = ["static/*"]

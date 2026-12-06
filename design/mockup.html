@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MazeBench — mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------ tokens */
+:root {
+  --paper: #FBFBF8; --paper-2: #F3F3EE; --ink: #111315; --ink-2: #4B4F55; --ink-3: #8A8D92;
+  --rule: #D5D5CF; --hair: #E6E6E0; --wall: #15171A;
+  --accent: #D9480F; --trap: #B4574B; --goal: #5A7F5C;
+  --a1: #D9480F; --a2: #1F4E9C; --a3: #9A7410; --a4: #7A3B69; --a5: #3F6E73;
+  --sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --paper: #0D0F12; --paper-2: #15181C; --ink: #ECEAE4; --ink-2: #B2B0AA; --ink-3: #75777C;
+  --rule: #2C3036; --hair: #1F2227; --wall: #B9B7B0;
+  --trap: #C9695C; --goal: #79A27B;
+  --a2: #7FA4E6; --a3: #D1A73A; --a4: #C27BB0; --a5: #7FB0B5;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); }
+body { font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+.mono, input, select, textarea, button, table, .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+a { color: inherit; }
+
+/* ------------------------------------------------------------------ frame */
+.wrap { max-width: 1320px; margin: 0 auto; padding: 16px 24px 48px; }
+header.top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  border-bottom: 1px solid var(--ink); padding-bottom: 8px; }
+header.top h1 { font: 600 20px/1 var(--sans); letter-spacing: -0.01em; margin: 0; display: inline; }
+header.top .sub { color: var(--ink-3); font-size: 12px; margin-left: 12px; }
+header.top .right { display: flex; gap: 16px; align-items: baseline; font-size: 12px; color: var(--ink-3); }
+.mockflag { margin: 8px 0 0; font: 11px/1.4 var(--mono); color: var(--ink-2); border: 1px dashed var(--rule);
+  padding: 4px 8px; }
+.ph { font: 600 10px/1 var(--mono); letter-spacing: .08em; color: var(--accent); border: 1px solid var(--accent);
+  padding: 2px 4px; margin-left: 8px; vertical-align: 2px; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 312px; grid-template-areas: "stage panel" "results panel";
+  column-gap: 32px; margin-top: 16px; }
+.stage { grid-area: stage; }
+.results { grid-area: results; }
+aside.panel { grid-area: panel; align-self: start; position: sticky; top: 16px; border-left: 1px solid var(--rule);
+  padding-left: 24px; }
+
+/* ------------------------------------------------------------------ controls */
+.seg { display: inline-flex; border: 1px solid var(--ink); border-radius: 2px; overflow: hidden; }
+.seg button { all: unset; font: 12px/1 var(--mono); padding: 6px 10px; cursor: pointer; color: var(--ink);
+  border-right: 1px solid var(--ink); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.seg.full { display: flex; } .seg.full button { flex: 1; text-align: center; }
+
+.sec { padding: 12px 0 16px; border-bottom: 1px solid var(--rule); }
+.sec:first-child { padding-top: 0; }
+.sec > .label { font: 500 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink-3);
+  margin-bottom: 8px; display: flex; justify-content: space-between; }
+select, input[type=text], input[type=number], textarea { width: 100%; background: var(--paper); color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 2px; font-size: 12px; padding: 6px 8px; }
+select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%),
+  linear-gradient(135deg, var(--ink-2) 50%, transparent 50%); background-position: calc(100% - 13px) 50%, calc(100% - 9px) 50%;
+  background-size: 4px 4px; background-repeat: no-repeat; padding-right: 24px; }
+select:focus, input:focus, textarea:focus { outline: none; border-color: var(--ink); }
+.status { font: 12px/1.4 var(--mono); margin-top: 8px; color: var(--ink-2); display: flex; gap: 8px; align-items: baseline; }
+.status::before { content: ""; width: 7px; height: 7px; background: var(--goal); flex: none; transform: translateY(-1px); }
+.status.bad::before { background: var(--trap); }
+details.src { margin-top: 8px; }
+details.src summary { font: 12px var(--mono); color: var(--ink-2); cursor: pointer; list-style: none; }
+details.src summary::before { content: "+ "; } details.src[open] summary::before { content: "− "; }
+details.src textarea { margin-top: 6px; height: 196px; line-height: 1.35; resize: vertical; }
+.mode-pane { margin-top: 8px; }
+.kv { display: grid; grid-template-columns: 1fr 88px; gap: 4px 8px; align-items: center; }
+.kv.wide { grid-template-columns: 1fr; }
+
+/* agent checklist */
+.agents { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; margin-top: 8px; }
+.agents label { font: 12px/1.9 var(--mono); display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; }
+.agents label.deep { color: var(--ink-2); }
+input[type=checkbox] { appearance: none; width: 11px; height: 11px; border: 1px solid var(--ink); border-radius: 0; margin: 0;
+  display: inline-grid; place-content: center; }
+input[type=checkbox]:checked { background: var(--ink); }
+input[type=checkbox]:checked::after { content: ""; width: 5px; height: 5px; background: var(--paper); }
+
+/* parameter rows */
+.param { display: grid; grid-template-columns: 1fr 76px; align-items: center; gap: 2px 8px; padding: 6px 0; }
+.param + .param { border-top: 1px solid var(--hair); }
+.param .k { font: 12px var(--mono); color: var(--ink); }
+.param .k small { color: var(--ink-3); font-size: 11px; margin-left: 6px; }
+.param input[type=number], .param .v { text-align: right; padding: 3px 6px; font-size: 12px; }
+.param .v { font: 12px var(--mono); }
+.param .rng { grid-column: 1 / -1; position: relative; height: 16px; }
+input[type=range] { appearance: none; width: 100%; height: 16px; background: transparent; margin: 0; position: relative; z-index: 1; }
+input[type=range]::-webkit-slider-runnable-track { height: 1px; background: var(--ink); }
+input[type=range]::-moz-range-track { height: 1px; background: var(--ink); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 8px; height: 14px; background: var(--paper);
+  border: 1px solid var(--ink); border-radius: 0; margin-top: -7px; }
+input[type=range]::-moz-range-thumb { width: 6px; height: 12px; background: var(--paper); border: 1px solid var(--ink); border-radius: 0; }
+.ticks { position: absolute; left: 4px; right: 4px; top: 10px; height: 4px;
+  background: repeating-linear-gradient(90deg, var(--ink-3) 0 1px, transparent 1px 100%); background-size: calc(100% / var(--n)) 100%; }
+.ticks::after { content: ""; position: absolute; right: -1px; top: 0; width: 1px; height: 4px; background: var(--ink-3); }
+.param .ends { grid-column: 1 / -1; display: flex; justify-content: space-between; font: 10px var(--mono); color: var(--ink-3); margin-top: -2px; }
+
+/* run */
+.run { display: flex; align-items: center; gap: 12px; margin-top: 16px; white-space: nowrap; }
+.btn { all: unset; font: 500 13px/1 var(--mono); padding: 10px 16px; background: var(--accent); color: #fff; cursor: pointer;
+  border-radius: 2px; }
+.btn:hover { background: #B83B0A; }
+.btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.est { font: 12px var(--mono); color: var(--ink-2); }
+.progress { height: 2px; background: var(--hair); margin-top: 16px; }
+.progress i { display: block; height: 100%; width: 78%; background: var(--ink); }
+.prog-meta { display: flex; justify-content: space-between; font: 11px var(--mono); color: var(--ink-3); margin-top: 6px; }
+pre.log { margin: 8px 0 0; font: 11px/1.55 var(--mono); color: var(--ink-2); background: var(--paper-2); padding: 8px;
+  border: 1px solid var(--hair); max-height: 150px; overflow: auto; white-space: pre; }
+pre.log b { color: var(--ink); font-weight: 500; }
+pre.log .acc { color: var(--accent); }
+.limits { font: 11px/1.5 var(--mono); color: var(--ink-3); margin-top: 12px; }
+
+/* ------------------------------------------------------------------ figures */
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 12px var(--mono); color: var(--ink-2); }
+.legend label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.legend svg { overflow: visible; }
+figure { margin: 0; }
+figcaption { font-size: 12.5px; color: var(--ink-2); margin-top: 8px; max-width: 76ch; }
+figcaption b { color: var(--ink); font-weight: 600; }
+#maze { display: block; width: 100%; max-width: 760px; height: auto; }
+.cell-readout { font: 12px var(--mono); color: var(--ink-3); min-height: 18px; }
+
+.results { margin-top: 32px; }
+.results h2 { font: 600 15px/1 var(--sans); margin: 0; letter-spacing: -0.005em; }
+.res-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; border-bottom: 1px solid var(--ink); padding-bottom: 8px; }
+.res-head .mono { font-size: 12px; color: var(--ink-3); }
+.cap-top { font-size: 12.5px; color: var(--ink-2); margin: 16px 0 6px; }
+.cap-top b { color: var(--ink); }
+
+table.res { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.res th { font-weight: 500; color: var(--ink-3); text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--ink);
+  border-top: 1px solid var(--ink); white-space: nowrap; }
+table.res td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--hair); white-space: nowrap; }
+table.res th:nth-child(-n+2), table.res td:nth-child(-n+2) { text-align: left; }
+table.res tr:last-child td { border-bottom: 1px solid var(--ink); }
+table.res td .ci { color: var(--ink-3); }
+table.res td b { font-weight: 600; }
+table.res .sw { display: inline-block; width: 12px; height: 2px; vertical-align: middle; margin-right: 8px; }
+.tablewrap { overflow-x: auto; }
+.tnote { font-size: 11.5px; color: var(--ink-3); margin-top: 6px; max-width: 90ch; }
+
+.figrow { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 24px; }
+@media (min-width: 1240px) { .figrow { grid-template-columns: 1fr 1fr; } }
+.figrow.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+svg.chart { width: 100%; height: auto; display: block; }
+svg text { font-family: var(--mono); }
+.downloads { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 24px; border-top: 1px solid var(--rule); padding-top: 12px;
+  font: 12px var(--mono); }
+.downloads a { text-decoration: none; border-bottom: 1px solid var(--ink-3); }
+.downloads span { color: var(--ink-3); margin-left: 6px; }
+
+/* ------------------------------------------------------------------ responsive */
+@media (max-width: 900px) {
+  .wrap { padding: 12px 14px 40px; }
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "panel" "results"; }
+  aside.panel { position: static; border-left: 0; padding-left: 0; border-top: 1px solid var(--ink); margin-top: 16px; padding-top: 12px; }
+  .figrow { grid-template-columns: minmax(0, 1fr); }
+  .figrow.three { grid-template-columns: 1fr 1fr; }
+  header.top { flex-direction: column; gap: 4px; }
+  header.top .sub { display: block; margin: 4px 0 0; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>MazeBench</h1><span class="sub mono">MazeBench-v0 · original.txt · 10×10 · 1 goal · 1 trap · slip_p 0.00 · γ 0.95 · T 200</span></div>
+    <div class="right mono">
+      <span>v0.1</span>
+      <div class="seg" role="group" aria-label="Theme"><button data-theme-btn="light">light</button><button data-theme-btn="dark">dark</button></div>
+    </div>
+  </header>
+  <p class="mockflag">STATIC MOCKUP. The maze, the A* path (22 steps) and V* are computed from the real maze. The runtime estimate, the log and everything tagged <span class="ph" style="margin:0">PLACEHOLDER</span> is fake data for layout only.</p>
+
+  <div class="layout">
+    <!-- ======================================================= maze -->
+    <section class="stage">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Layer" id="layers">
+          <button data-layer="paths" aria-pressed="true">paths</button>
+          <button data-layer="policy">policy</button>
+          <button data-layer="value">value</button>
+          <button data-layer="replay">replay ▸</button>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <figure>
+        <svg id="maze" role="img" aria-label="Maze"></svg>
+        <div class="cell-readout" id="readout"></div>
+        <figcaption><b>Fig. 1 —</b> Original lab maze, 10×10. Dashed: A* shortest safe path (22 steps, full map).
+          Solid: greedy path of each agent, seed 0 <span class="ph">PLACEHOLDER</span></figcaption>
+      </figure>
+    </section>
+
+    <!-- ======================================================= panel -->
+    <aside class="panel">
+      <div class="sec">
+        <div class="label"><span>maze</span><span>10×10</span></div>
+        <div class="seg full" role="group" aria-label="Maze source" id="modes">
+          <button data-mode="example" aria-pressed="true">example</button><button data-mode="generate">generate</button><button data-mode="draw">draw</button><button data-mode="upload">upload</button>
+        </div>
+        <div class="mode-pane" data-pane="example">
+          <select><option>original.txt — lab maze 10×10</option><option>original_slippery.json</option><option>cliff.json — 4×10</option><option>multi_goal.json</option><option>mud_costs.json</option><option>small.csv — 5×5</option></select>
+        </div>
+        <div class="mode-pane" data-pane="generate" hidden>
+          <div class="param"><span class="k">size</span><input type="number" value="12"></div>
+          <div class="param"><span class="k">traps</span><input type="number" value="2"></div>
+          <div class="param"><span class="k">wall_density</span><input type="number" value="0.35" step="0.05"></div>
+          <div class="param"><span class="k">algorithm</span><select style="padding:3px 20px 3px 6px"><option>backtracker</option><option>prim</option></select></div>
+          <div class="param"><span class="k">seed</span><input type="number" value="3"></div>
+          <div class="seg full" style="margin-top:8px"><button>random seed</button><button aria-pressed="true">generate</button></div>
+        </div>
+        <div class="mode-pane" data-pane="draw" hidden>
+          <div class="seg full" role="group" aria-label="Brush"><button aria-pressed="true">wall #</button><button>floor .</button><button>trap T</button><button>goal G</button><button>start S</button></div>
+          <div class="param"><span class="k">rows × cols</span><input type="text" value="8 × 8" style="text-align:right"></div>
+          <div class="seg full"><button>new blank grid</button></div>
+        </div>
+        <div class="mode-pane" data-pane="upload" hidden>
+          <input type="text" placeholder="drop .txt / .json / .csv" readonly>
+        </div>
+        <div class="status">valid · shortest safe path 22 steps · 60 states</div>
+        <details class="src"><summary>source (text / JSON)</summary><textarea id="src" spellcheck="false"></textarea></details>
+      </div>
+
+      <div class="sec">
+        <div class="label"><span>agents</span><span id="nagents">4 selected</span></div>
+        <select><option>preset: recommended</option><option>preset: Q-learning vs SARSA</option><option>preset: all tabular (7)</option><option>preset: all incl. DQN (9)</option></select>
+        <div class="agents">
+          <label><input type="checkbox" checked>q_learning</label>
+          <label><input type="checkbox" checked>sarsa</label>
+          <label><input type="checkbox" checked>expected_sarsa</label>
+          <label><input type="checkbox">double_q</label>
+          <label><input type="checkbox">q_lambda</label>
+          <label><input type="checkbox">sarsa_lambda</label>
+          <label><input type="checkbox" checked>dyna_q</label>
+          <label class="deep"><input type="checkbox">dqn</label>
+          <label class="deep"><input type="checkbox">double_dqn</label>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="label"><span>parameters</span></div>
+        <div class="param"><span class="k">seeds</span><input type="number" value="3" min="1" max="5">
+          <div class="rng"><input type="range" min="1" max="5" value="3"><div class="ticks" style="--n:4"></div></div>
+          <div class="ends"><span>1</span><span>5</span></div></div>
+        <div class="param"><span class="k">train_steps <small>per run</small></span><input type="number" value="30000" step="1000">
+          <div class="rng"><input type="range" min="1000" max="100000" value="30000"><div class="ticks" style="--n:10"></div></div>
+          <div class="ends"><span>1k</span><span>100k</span></div></div>
+        <div class="param"><span class="k">slip_p</span><input type="number" value="0.00" step="0.05">
+          <div class="rng"><input type="range" min="0" max="0.5" step="0.05" value="0"><div class="ticks" style="--n:10"></div></div>
+          <div class="ends"><span>0.00</span><span>0.50</span></div></div>
+        <div class="param"><span class="k">tuned_params <small>DEV mazes</small></span><span class="v" style="text-align:right"><label><input type="checkbox" checked> on</label></span></div>
+      </div>
+
+      <div class="run">
+        <button class="btn">Run benchmark</button>
+        <span class="est">12 runs · est. ~10 s</span>
+      </div>
+      <div class="progress"><i></i></div>
+      <div class="prog-meta"><span>running · 10 / 12 runs</span><span>00:07.8</span></div>
+      <pre class="log" id="log"></pre>
+      <div class="limits">demo limits: ≤30×30 · ≤5 seeds · ≤100k steps/run · ≤3M steps/job · dqn ≤40k steps, ≤3 seeds</div>
+    </aside>
+
+    <!-- ======================================================= results -->
+    <section class="results">
+      <div class="res-head">
+        <h2>Results</h2>
+        <span class="mono">4 agents × 3 seeds · 30 000 env steps/run · wall 9.8 s · 2026-12-06 14:02</span>
+        <span class="ph">PLACEHOLDER</span>
+      </div>
+
+      <p class="cap-top"><b>Table 1 —</b> Ranked by exact greedy success probability, then regret. Mean over 3 seeds,
+        95% bootstrap CI in brackets. Best value per column in bold. Optimum (value iteration): success 1.000, A* 22 steps.</p>
+      <div class="tablewrap"><table class="res" id="table"></table></div>
+      <p class="tnote">success, regret and P(trap) are evaluated exactly on the maze model for each greedy policy, not sampled.
+        regret = J(π*) − J(π). Δpath = greedy path length − A*. steps→95 = env steps until success stays ≥ 0.95 (seeds reaching / total).</p>
+
+      <div class="figrow">
+        <figure><svg class="chart" id="c-success" ></svg>
+          <figcaption><b>Fig. 2 —</b> Greedy success probability vs. environment steps, mean of 3 seeds, 95% CI. Dashed: optimum. <span class="ph">PLACEHOLDER</span></figcaption></figure>
+        <figure><svg class="chart" id="c-regret" ></svg>
+          <figcaption><b>Fig. 3 —</b> Regret J(π*) − J(π) vs. environment steps (symlog), mean of 3 seeds, 95% CI. <span class="ph">PLACEHOLDER</span></figcaption></figure>
+      </div>
+
+      <div class="figrow three">
+        <figure><svg class="chart" id="v-learned"></svg>
+          <figcaption><b>Fig. 4a —</b> Learned value max<sub>a</sub> Q̂(s,a), dyna_q, seed 0. <span class="ph">PLACEHOLDER</span></figcaption></figure>
+        <figure><svg class="chart" id="v-opt"></svg>
+          <figcaption><b>Fig. 4b —</b> Optimal value V*(s) and policy π*, value iteration (exact).</figcaption></figure>
+        <figure><svg class="chart" id="v-diff"></svg>
+          <figcaption><b>Fig. 4c —</b> Policy agreement: cells where the learned greedy action differs from π* (ink). <span class="ph">PLACEHOLDER</span></figcaption></figure>
+      </div>
+
+      <div class="downloads">
+        <span style="margin:0;color:var(--ink-3)">downloads</span>
+        <a href="#">report.zip</a><span>176 KB · section.md, per-seed + curve CSVs, figures</span>
+        <a href="#">best_policy.json</a><span>5.5 KB · dyna_q seed 0, actions + Q</span>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+const D = {"grid":["S.#.....#.",".##.###.#.","....#...#.",".####.#...","......#.#.",".####.#.#.",".#....#.#.",".#.####.#.",".#......T.","...####.#G"],"astar":[[0,0],[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[4,3],[4,4],[4,5],[3,5],[2,5],[2,6],[2,7],[3,7],[3,8],[3,9],[4,9],[5,9],[6,9],[7,9],[8,9],[9,9]],"V":{"0,0":20.87,"0,1":18.82,"0,3":38.52,"0,4":41.6,"0,5":44.84,"0,6":48.26,"0,7":51.85,"0,9":59.61,"1,0":23.02,"1,3":35.59,"1,7":55.63,"1,9":63.8,"2,0":25.28,"2,1":27.67,"2,2":30.17,"2,3":32.82,"2,5":51.85,"2,6":55.63,"2,7":59.61,"2,9":68.21,"3,0":27.67,"3,5":48.26,"3,7":63.8,"3,8":68.21,"3,9":72.85,"4,0":30.17,"4,1":32.82,"4,2":35.59,"4,3":38.52,"4,4":41.6,"4,5":44.84,"4,7":59.61,"4,9":77.74,"5,0":27.67,"5,5":41.6,"5,7":55.63,"5,9":82.88,"6,0":25.28,"6,2":30.17,"6,3":32.82,"6,4":35.59,"6,5":38.52,"6,7":51.85,"6,9":88.3,"7,0":23.02,"7,2":27.67,"7,7":48.26,"7,9":94.0,"8,0":20.87,"8,2":30.17,"8,3":32.82,"8,4":35.59,"8,5":38.52,"8,6":41.6,"8,7":44.84,"8,9":100.0,"9,0":23.02,"9,1":25.28,"9,2":27.67,"9,7":41.6},"pi":{"0,0":1,"0,1":2,"0,3":3,"0,4":3,"0,5":3,"0,6":3,"0,7":1,"0,9":1,"1,0":1,"1,3":0,"1,7":1,"1,9":1,"2,0":1,"2,1":3,"2,2":3,"2,3":0,"2,5":3,"2,6":3,"2,7":1,"2,9":1,"3,0":1,"3,5":0,"3,7":3,"3,8":3,"3,9":1,"4,0":3,"4,1":3,"4,2":3,"4,3":3,"4,4":3,"4,5":0,"4,7":0,"4,9":1,"5,0":0,"5,5":0,"5,7":0,"5,9":1,"6,0":0,"6,2":3,"6,3":3,"6,4":3,"6,5":0,"6,7":0,"6,9":1,"7,0":0,"7,2":0,"7,7":0,"7,9":1,"8,0":0,"8,2":3,"8,3":3,"8,4":3,"8,5":3,"8,6":3,"8,7":0,"8,9":1,"9,0":3,"9,1":3,"9,2":0,"9,7":0},"alts":[[[0,0],[1,0],[2,0],[3,0],[4,0],[5,0],[6,0],[7,0],[8,0],[9,0],[9,1],[9,2],[8,2],[8,3],[8,4],[8,5],[8,6],[8,7],[7,7],[6,7],[5,7],[4,7],[3,7],[3,8],[3,9],[4,9],[5,9],[6,9],[7,9],[8,9],[9,9]]]};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const VIRIDIS = ["#440154","#482878","#3E4A89","#31688E","#26828E","#1F9E89","#35B779","#6DCD59","#B4DE2C","#FDE725"];
+function viridis(t) { t = Math.max(0, Math.min(1, t)) * (VIRIDIS.length - 1); const i = Math.min(Math.floor(t), VIRIDIS.length - 2);
+  const f = t - i, a = VIRIDIS[i], b = VIRIDIS[i + 1], h = (s, k) => parseInt(s.slice(1 + 2 * k, 3 + 2 * k), 16);
+  return `rgb(${[0,1,2].map(k => Math.round(h(a,k) + f * (h(b,k) - h(a,k)))).join(",")})`; }
+const lum = t => t > 0.55;   // viridis: light above ~0.55
+
+// ---------------------------------------------------- placeholder data (clearly fake)
+const AGENTS = [   // PLACEHOLDER
+  {key: "dyna_q", color: "--a1", path: D.astar, succ: [1.000, 1.000, 1.000], reg: [0.00, 0.00, 0.00], gap: 0, trap: 0.000, s95: 2225, k: 3, wall: 7.8, t50: 1700},
+  {key: "q_learning", color: "--a2", path: D.astar, succ: [1.000, 1.000, 1.000], reg: [0.00, 0.00, 0.00], gap: 0, trap: 0.000, s95: 6615, k: 3, wall: 0.5, t50: 5200},
+  {key: "sarsa", color: "--a3", path: D.alts[0], succ: [0.667, 0.000, 1.000], reg: [4.12, 0.00, 12.35], gap: 8, trap: 0.000, s95: 9029, k: 2, wall: 0.4, t50: 7400},
+  {key: "expected_sarsa", color: "--a4", path: D.astar, succ: [1.000, 1.000, 1.000], reg: [0.00, 0.00, 0.00], gap: 0, trap: 0.000, s95: 9610, k: 3, wall: 0.7, t50: 8200},
+];
+const shown = new Set(AGENTS.map(a => a.key));
+
+// ---------------------------------------------------- maze renderer (SVG)
+const ARROW = {0: [0, -1], 1: [0, 1], 2: [-1, 0], 3: [1, 0]};
+function drawMaze(svg, opt) {
+  const g = D.grid, R = g.length, C = g[0].length;
+  const cell = opt.cell || 64, pad = opt.indices ? 22 : 1;
+  const W = pad + C * cell + 1, H = pad + R * cell + 1 + (opt.scale ? 34 : 0);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.innerHTML = "";
+  const ink = css("--ink"), hair = css("--rule"), paper = css("--paper"), wall = css("--wall");
+  const X = c => pad + c * cell, Y = r => pad + r * cell, cx = c => X(c) + cell / 2, cy = r => Y(r) + cell / 2;
+  const vals = opt.values; let lo = 0, hi = 1;
+  if (vals) { const v = Object.values(vals); lo = Math.min(...v); hi = Math.max(...v); }
+  const tOf = (r, c) => (vals[`${r},${c}`] - lo) / (hi - lo || 1);
+  // cells
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const ch = g[r][c]; let fill = paper;
+    if (ch === "#") fill = wall; else if (ch === "T") fill = css("--trap"); else if (ch === "G") fill = css("--goal");
+    else if (vals && vals[`${r},${c}`] !== undefined) fill = viridis(tOf(r, c));
+    el("rect", {x: X(c), y: Y(r), width: cell, height: cell, fill}, svg);
+  }
+  // hairline grid
+  const gp = el("path", {d: [...Array(R + 1).keys()].map(r => `M${pad} ${Y(r) + .5}H${X(C)}`).join("") +
+    [...Array(C + 1).keys()].map(c => `M${X(c) + .5} ${pad}V${Y(R)}`).join(""), stroke: hair, "stroke-width": 1, fill: "none",
+    "shape-rendering": "crispEdges"}, svg);
+  // start, goal, trap glyphs
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const ch = g[r][c];
+    if (ch === "S") el("rect", {x: X(c) + 4.5, y: Y(r) + 4.5, width: cell - 8, height: cell - 8, fill: "none", stroke: ink, "stroke-width": 1.5}, svg);
+    if ("SGT".includes(ch) && cell >= 28) {
+      const t = el("text", {x: X(c) + cell * 0.12, y: Y(r) + cell * 0.3, "font-size": cell * 0.2, "font-weight": 500,
+        fill: ch === "S" ? ink : "#fff"}, svg); t.textContent = ch;
+    }
+  }
+  // indices
+  if (opt.indices) {
+    for (let c = 0; c < C; c++) { const t = el("text", {x: cx(c), y: 14, "text-anchor": "middle", "font-size": 10, fill: css("--ink-3")}, svg); t.textContent = c; }
+    for (let r = 0; r < R; r++) { const t = el("text", {x: 14, y: cy(r) + 3.5, "text-anchor": "end", "font-size": 10, fill: css("--ink-3")}, svg); t.textContent = r; }
+  }
+  // policy arrows
+  if (opt.policy) for (const k in opt.policy) {
+    const [r, c] = k.split(",").map(Number); if (g[r][c] === "S") continue;
+    const [dx, dy] = ARROW[opt.policy[k]], L = cell * 0.24, x = cx(c), y = cy(r), hd = cell * 0.09;
+    const col = vals ? (lum(tOf(r, c)) ? "#111315" : "#F3F1EA") : css("--ink-2");
+    const tx = x + dx * L, ty = y + dy * L;
+    el("path", {d: `M${x - dx * L} ${y - dy * L}L${tx} ${ty}M${tx - dx * hd - dy * hd} ${ty - dy * hd + dx * hd}L${tx} ${ty}L${tx - dx * hd + dy * hd} ${ty - dy * hd - dx * hd}`,
+      stroke: col, "stroke-width": Math.max(1, cell / 40), fill: "none", "stroke-linecap": "square"}, svg);
+  }
+  if (opt.diff) for (const k of opt.diff) { const [r, c] = k.split(",").map(Number);
+    el("rect", {x: X(c) + cell * .3, y: Y(r) + cell * .3, width: cell * .4, height: cell * .4, fill: ink}, svg); }
+  // paths
+  const line = (pts, attrs) => el("polyline", Object.assign({points: pts.map(([r, c]) => `${cx(c) + attrs.off},${cy(r) + attrs.off}`).join(" "),
+    fill: "none", "stroke-linejoin": "miter", "stroke-linecap": "butt"}, attrs), svg);
+  (opt.agents || []).forEach((a, i, arr) => {
+    const off = (i - (arr.length - 1) / 2) * Math.max(2, cell / 22);
+    line(a.path, {stroke: css(a.color), "stroke-width": Math.max(1.5, cell / 30), off});
+  });
+  if (opt.astar) line(D.astar, {stroke: ink, "stroke-width": Math.max(1.2, cell / 40), "stroke-dasharray": `${cell / 8} ${cell / 12}`, off: 0});
+  if (opt.agent) { const [r, c] = opt.agent; el("circle", {cx: cx(c), cy: cy(r), r: cell * 0.2, fill: css("--accent")}, svg); }
+  // colour scale
+  if (opt.scale && vals) {
+    const y0 = pad + R * cell + 12, w = Math.min(C * cell, 240), n = 60, gw = w / n;
+    for (let i = 0; i < n; i++) el("rect", {x: pad + i * gw, y: y0, width: gw + .5, height: 6, fill: viridis(i / (n - 1))}, svg);
+    [[lo, "start"], [hi, "end"]].forEach(([v, a], j) => { const t = el("text", {x: pad + j * w, y: y0 + 18, "text-anchor": a, "font-size": 10, fill: css("--ink-3")}, svg); t.textContent = v.toFixed(1); });
+    const t = el("text", {x: pad + w / 2, y: y0 + 18, "text-anchor": "middle", "font-size": 10, fill: css("--ink-3")}, svg); t.textContent = opt.scale;
+  }
+  return {cell, pad};
+}
+
+// ---------------------------------------------------- line charts
+function chart(svg, {series, ylab, yMin, yMax, ref, symlog}) {
+  svg.innerHTML = "";
+  const W = Math.round(Math.max(330, Math.min(620, svg.clientWidth || 520))), H = Math.round(Math.max(220, W * 0.5));
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const m = {l: 44, r: 104, t: 12, b: 34}, iw = W - m.l - m.r, ih = H - m.t - m.b, xMax = 30000;
+  const ft = symlog ? (v => Math.sign(v) * Math.log10(1 + Math.abs(v))) : (v => v);
+  const X = x => m.l + iw * x / xMax, Y = y => m.t + ih * (1 - (ft(y) - ft(yMin)) / (ft(yMax) - ft(yMin)));
+  const ink = css("--ink"), mut = css("--ink-3"), hair = css("--hair");
+  // axes
+  el("path", {d: `M${m.l} ${m.t}V${m.t + ih}H${m.l + iw}`, stroke: ink, "stroke-width": 1, fill: "none", "shape-rendering": "crispEdges"}, svg);
+  for (let x = 0; x <= xMax; x += 5000) {
+    el("path", {d: `M${X(x)} ${m.t + ih}v4`, stroke: ink, "shape-rendering": "crispEdges"}, svg);
+    const t = el("text", {x: X(x), y: m.t + ih + 16, "text-anchor": "middle", "font-size": 10, fill: mut}, svg); t.textContent = x ? `${x / 1000}k` : "0";
+  }
+  const yt = symlog ? [0, 1, 10, 100] : [0, .25, .5, .75, 1];
+  for (const y of yt) {
+    el("path", {d: `M${m.l - 4} ${Y(y)}h4`, stroke: ink, "shape-rendering": "crispEdges"}, svg);
+    if (y) el("path", {d: `M${m.l} ${Y(y)}H${m.l + iw}`, stroke: hair, "shape-rendering": "crispEdges"}, svg);
+    const t = el("text", {x: m.l - 7, y: Y(y) + 3.5, "text-anchor": "end", "font-size": 10, fill: mut}, svg); t.textContent = y;
+  }
+  const xl = el("text", {x: m.l + iw, y: H - 4, "text-anchor": "end", "font-size": 10, fill: mut}, svg); xl.textContent = "env steps";
+  const yl = el("text", {x: m.l + 4, y: m.t + 9, "font-size": 10, fill: mut}, svg); yl.textContent = ylab;
+  if (ref !== undefined) el("path", {d: `M${m.l} ${Y(ref)}H${m.l + iw}`, stroke: ink, "stroke-dasharray": "4 3", "stroke-width": 1}, svg);
+  // series
+  const ends = [];
+  for (const s of series) {
+    const col = css(s.color), pts = s.x.map((x, i) => [X(x), Y(s.mean[i])]);
+    const step = p => p.map(([x, y], i) => i ? `H${x}V${y}` : `M${x} ${y}`).join("");
+    const up = s.x.map((x, i) => [X(x), Y(s.hi[i])]), dn = s.x.map((x, i) => [X(x), Y(s.lo[i])]).reverse();
+    el("path", {d: step(up) + dn.map(([x, y], i) => i ? `V${y}H${x}` : `L${x} ${y}`).join("") + "Z", fill: col, "fill-opacity": .12, stroke: "none"}, svg);
+    el("path", {d: step(pts), stroke: col, "stroke-width": 1.5, fill: "none"}, svg);
+    ends.push({y: pts[pts.length - 1][1], s, col});
+  }
+  // direct labels, de-overlapped
+  ends.sort((a, b) => a.y - b.y); for (let i = 1; i < ends.length; i++) ends[i].y = Math.max(ends[i].y, ends[i - 1].y + 12);
+  const over = ends.length ? ends[ends.length - 1].y - (m.t + ih) : 0;   // pushed below the axis: shift the stack up
+  if (over > 0) ends.forEach(e => e.y -= over);
+  for (const e of ends) { const t = el("text", {x: m.l + iw + 6, y: e.y + 3.5, "font-size": 10.5, fill: e.col}, svg); t.textContent = e.s.key; }
+}
+function fakeCurves(kind) {   // PLACEHOLDER curves
+  return AGENTS.map(a => { const x = [...Array(31).keys()].map(i => i * 1000);
+    const m = x.map(v => 1 / (1 + Math.exp(-(v - a.t50) / 700)));
+    const q = x.map((v, i) => Math.round(m[i] * 3) / 3);
+    const w = q.map(v => 0.9 * v * (1 - v) + 0.04 * (v < 1));
+    if (kind === "s") return {...a, x, mean: q, lo: q.map((v, i) => Math.max(0, v - w[i])), hi: q.map((v, i) => Math.min(1, v + w[i]))};
+    const r = q.map(v => 60 * (1 - v) * (1 - v) + 0.0);
+    return {...a, x, mean: r, lo: r.map(v => v * .55), hi: r.map(v => v * 1.6 + 0.0)};
+  });
+}
+
+// ---------------------------------------------------- table
+function table() {
+  const fmt = (v, d) => v.toFixed(d), best = (f, cmp) => cmp(...AGENTS.map(f));
+  const bS = best(a => a.succ[0], Math.max), bR = best(a => a.reg[0], Math.min), bG = best(a => a.gap, Math.min),
+        bT = best(a => a.trap, Math.min), bN = best(a => a.s95, Math.min), bW = best(a => a.wall, Math.min);
+  const B = (cond, s) => cond ? `<b>${s}</b>` : s;
+  let h = `<thead><tr><th>#</th><th>agent</th><th>success</th><th>regret</th><th>Δpath</th><th>P(trap)</th><th>steps→95</th><th>wall s</th></tr></thead><tbody>`;
+  AGENTS.forEach((a, i) => {
+    h += `<tr><td>${i + 1}</td><td><span class="sw" style="background:var(${a.color})"></span>${a.key}</td>
+      <td>${B(a.succ[0] === bS, fmt(a.succ[0], 3))} <span class="ci">[${fmt(a.succ[1], 3)}, ${fmt(a.succ[2], 3)}]</span></td>
+      <td>${B(a.reg[0] === bR, fmt(a.reg[0], 2))} <span class="ci">[${fmt(a.reg[1], 2)}, ${fmt(a.reg[2], 2)}]</span></td>
+      <td>${B(a.gap === bG, (a.gap >= 0 ? "+" : "") + a.gap)}</td><td>${B(a.trap === bT, fmt(a.trap, 3))}</td>
+      <td>${B(a.s95 === bN, a.s95.toLocaleString("en-US"))} <span class="ci">${a.k}/3</span></td><td>${B(a.wall === bW, fmt(a.wall, 1))}</td></tr>`;
+  });
+  document.getElementById("table").innerHTML = h + "</tbody>";
+}
+
+// ---------------------------------------------------- wiring
+let layer = "paths", replayTimer = null;
+function legend() {
+  const L = document.getElementById("legend");
+  if (layer === "value") { L.innerHTML = `<span>V*(s), value iteration · viridis</span>`; return; }
+  if (layer === "policy") { L.innerHTML = `<span>π*(s), value iteration</span>`; return; }
+  L.innerHTML = `<label><svg width="22" height="6"><path d="M0 3H22" stroke="${css("--ink")}" stroke-dasharray="5 3"/></svg>A* 22</label>` +
+    AGENTS.map(a => `<label><input type="checkbox" data-agent="${a.key}" ${shown.has(a.key) ? "checked" : ""}>
+      <svg width="18" height="6"><path d="M0 3H18" stroke="${css(a.color)}" stroke-width="2"/></svg>${a.key} ${a.path.length - 1}</label>`).join("");
+  L.querySelectorAll("input").forEach(i => i.onchange = () => { i.checked ? shown.add(i.dataset.agent) : shown.delete(i.dataset.agent); renderMaze(); });
+}
+function renderMaze(agentAt) {
+  const svg = document.getElementById("maze");
+  const o = {cell: 64, indices: true};
+  if (layer === "paths") Object.assign(o, {astar: true, agents: AGENTS.filter(a => shown.has(a.key))});
+  if (layer === "policy") Object.assign(o, {policy: D.pi});
+  if (layer === "value") Object.assign(o, {values: D.V, policy: D.pi, scale: "V*(s)"});
+  if (layer === "replay") Object.assign(o, {agent: agentAt || D.astar[0], agents: [{...AGENTS[0], path: D.astar.slice(0, (agentAt ? D.astar.findIndex(p => p[0] === agentAt[0] && p[1] === agentAt[1]) : 0) + 1)}]});
+  drawMaze(svg, o);
+}
+function renderAll() {
+  legend(); renderMaze(); table();
+  chart(document.getElementById("c-success"), {series: fakeCurves("s"), ylab: "P(success)", yMin: 0, yMax: 1, ref: 1});
+  chart(document.getElementById("c-regret"), {series: fakeCurves("r"), ylab: "regret", yMin: 0, yMax: 100, ref: 0, symlog: true});
+  const fakeV = {}; for (const k in D.V) { const [r, c] = k.split(",").map(Number); fakeV[k] = D.V[k] - ((r * 7 + c * 3) % 5) * 1.3; }  // PLACEHOLDER
+  drawMaze(document.getElementById("v-learned"), {cell: 30, values: fakeV, policy: D.pi, scale: "max Q̂"});
+  drawMaze(document.getElementById("v-opt"), {cell: 30, values: D.V, policy: D.pi, scale: "V*"});
+  drawMaze(document.getElementById("v-diff"), {cell: 30, policy: D.pi, diff: ["1,7", "5,9", "6,5", "2,2"]});   // PLACEHOLDER
+}
+document.querySelectorAll("#layers button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#layers button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  layer = b.dataset.layer; clearInterval(replayTimer); legend(); renderMaze();
+  if (layer === "replay") { let i = 0; replayTimer = setInterval(() => { renderMaze(D.astar[i]); i = (i + 1) % (D.astar.length + 6); if (i > D.astar.length - 1) renderMaze(D.astar[D.astar.length - 1]); }, 140); }
+});
+document.querySelectorAll("#modes button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#modes button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll(".mode-pane").forEach(p => p.hidden = p.dataset.pane !== b.dataset.mode);
+});
+// cell readout on hover
+document.getElementById("maze").addEventListener("mousemove", e => {
+  const svg = e.currentTarget, p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+  const q = p.matrixTransform(svg.getScreenCTM().inverse()), c = Math.floor((q.x - 22) / 64), r = Math.floor((q.y - 22) / 64);
+  const ro = document.getElementById("readout");
+  if (r < 0 || c < 0 || r >= D.grid.length || c >= D.grid[0].length) { ro.textContent = ""; return; }
+  const k = `${r},${c}`, ch = D.grid[r][c];
+  ro.textContent = `(${r}, ${c})  ${{"#": "wall", ".": "floor", S: "start", G: "goal", T: "trap"}[ch]}` +
+    (D.V[k] !== undefined ? `   V* ${D.V[k].toFixed(2)}   π* ${"↑↓←→"[D.pi[k]]}` : "");
+});
+// theme
+function setTheme(t) { document.documentElement.dataset.theme = t;
+  document.querySelectorAll("[data-theme-btn]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeBtn === t)); renderAll(); }
+document.querySelectorAll("[data-theme-btn]").forEach(b => b.onclick = () => setTheme(b.dataset.themeBtn));
+document.getElementById("src").value = D.grid.join("\n");
+document.getElementById("log").innerHTML = [
+  "<b>14:02:11</b>  queued job 6f2a · 4×3 runs",
+  "<b>14:02:11</b>  start  30k steps/run",
+  "<b>14:02:12</b>  done   q_learning     s0 0.5 s",
+  "<b>14:02:12</b>  done   q_learning     s1 0.5 s",
+  "<b>14:02:12</b>  done   sarsa          s0 0.4 s",
+  "<b>14:02:13</b>  done   expected_sarsa s2 0.7 s",
+  "<b>14:02:18</b>  done   dyna_q         s0 7.8 s",
+  '<b>14:02:19</b>  <span class="acc">run</span>    dyna_q         s2 21k/30k'].join("\n") + "\n<span style=\"color:var(--ink-3)\">— PLACEHOLDER log —</span>";
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+setTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+</script>
+</body>
+</html>

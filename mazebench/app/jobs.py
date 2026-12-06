@@ -104,6 +104,7 @@ class JobManager:
 
         def progress(msg, i, n):
             job.done_runs, job.message = i, msg
+            job.log.append((time.time(), msg))   # msg is "<algo> seed <n>", one line per finished run
 
         try:
             job.result = run_benchmark(job.spec, job.algos, job.seeds, Budget(env_steps=job.env_steps),

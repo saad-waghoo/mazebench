@@ -207,12 +207,22 @@ per-seed CSVs in [`results/REPORT.md`](results/REPORT.md)). A cell that says **n
 
 ## Web app
 
-`mazebench app` (or `MAZEBENCH_LOCAL=1 mazebench app` to lift the demo limits). Pick an example, upload a
-file, generate a maze, or draw one by clicking cells with a brush. The validator runs as you edit. Choose
-algorithms, seeds and budget, then run. The job runs in the background with live progress. You get the ranked
-table, the A* path against each agent's learned path, policy arrows, learned and optimal value heatmaps,
-success and regret curves with bootstrap bands, an animation of the greedy rollout, and downloads of the
-report (zip with CSVs and figures) and the best policy (JSON).
+`mazebench app` opens on http://127.0.0.1:7860 (`MAZEBENCH_LOCAL=1 mazebench app` lifts the demo limits;
+`--host 0.0.0.0` serves other machines on your network). It is a small FastAPI server
+([`mazebench/app/server.py`](mazebench/app/server.py)) with a JSON API over the same parsers, exact baselines and
+`run_benchmark` used everywhere else, plus one static page ([`mazebench/app/static/`](mazebench/app/static/))
+that draws the maze, charts and results in the browser. No metric is computed in the page.
+
+Pick an example, make one with the generator, draw one by clicking or dragging across squares, upload a
+.txt/.json/.csv file, or edit the source directly. The validator runs as you edit. Choose learners, tries
+(seeds), practice time (env steps) and how slippery the floor is, then start. The job runs in the background
+with a progress lane per learner. The board shows the A* shortest path against each learner's greedy path,
+the moves (policy) of the perfect player or any learner, value heat maps, and a replay of one episode. Below
+it: a plain-language summary, the ranked leaderboard, success and regret curves with 95% bootstrap bands,
+learned vs. optimal value maps, and downloads of the report (zip with CSVs and figures) and the best policy
+(JSON). The **Detailed** switch adds the technical names, confidence intervals, regret, trap risk, a per-cell
+readout and the run log. Light and dark themes; works on a phone. Fonts load from Google Fonts when online
+and fall back to system fonts otherwise.
 
 Public-demo caps are in [`configs/demo_limits.yaml`](configs/demo_limits.yaml): maze size, seeds, env steps
 per run and per job, a bounded job queue, one job at a time, and tighter caps for DQN.
@@ -266,7 +276,7 @@ mazebench/
   eval/                 metrics, bootstrap stats, benchmark runner, tuning, report builder
   experiments/          E1–E5, tuning, run_all
   viz/                  figures
-  app/                  Gradio app and background jobs
+  app/                  web app: FastAPI JSON API, static page, background jobs
   cli.py
 configs/  examples/  notebooks/  reference/  results/  tests/
 ```
