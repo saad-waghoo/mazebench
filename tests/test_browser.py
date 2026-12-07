@@ -47,7 +47,9 @@ def test_browser_config_and_refusals():
 
 def test_site_build(tmp_path):
     out = site.build(tmp_path / "site")
-    html = (out / "index.html").read_text()
+    landing = (out / "index.html").read_text()
+    assert 'href="app.html"' in landing and "/static/" not in landing and (out / "assets" / "system.css").exists()
+    html = (out / "app.html").read_text()
     assert '<script src="local.js"></script>' in html and 'href="app.css"' in html and "/static/" not in html
     vendored = sorted(p.name for p in site.VENDOR.glob("*.whl"))
     assert any(w.startswith("gymnasium-") for w in vendored)

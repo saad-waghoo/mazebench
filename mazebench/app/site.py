@@ -3,8 +3,8 @@
     mazebench site                        # writes site/ ; serve it from any static host
     python3 -m mazebench.app.site [out]   # the same, with nothing installed (how Vercel builds it on push)
 
-The folder holds the page (index.html, app.css, app.js), local.js + py-worker.js (which stand in for the
-server), mazebench.zip (this package plus configs/, examples/ and results/tuning/best_params.yaml) and
+The folder holds the landing page (index.html, with the design kit in assets/), the app (app.html, app.css,
+app.js), local.js + py-worker.js (which stand in for the server), mazebench.zip (this package plus configs/, examples/ and results/tuning/best_params.yaml) and
 the gymnasium wheels from vendor/wheels/, which Pyodide does not ship. Pyodide itself loads from the
 jsDelivr CDN. DQN and Double DQN are left out: PyTorch does not run in the browser.
 
@@ -58,19 +58,27 @@ def build(out: Path) -> Path:
                 shutil.rmtree(p) if p.is_dir() else p.unlink()
     out.mkdir(parents=True, exist_ok=True)
     (out / MARKER).write_text("made by `mazebench site`; safe to delete\n")
-    for name in ("app.css", "app.js", "local.js", "py-worker.js"):
+    for name in ("app.css", "app.js", "local.js", "py-worker.js", "favicon.svg", "share.jpg"):
         shutil.copy2(STATIC / name, out / name)
+    shutil.copytree(STATIC / "assets", out / "assets")
     n = bundle(out / "mazebench.zip")
     wheels = [f"wheels/{w}" for w in copy_wheels(out / "wheels")]
-    html = (STATIC / "index.html").read_text()
-    for a, b in (('href="/static/app.css"', 'href="app.css"'), ('<a class="brand" href="/"', '<a class="brand" href="./"'),
+    # the landing page: its links to the kit and the app become relative, so any static host serves it
+    landing = (STATIC / "index.html").read_text()
+    for a, b in (('"/static/', '"'), ('href="/app"', 'href="app.html"')):
+        if a not in landing:
+            raise RuntimeError(f"index.html changed: can't find {a!r}")
+        landing = landing.replace(a, b)
+    (out / "index.html").write_text(landing)
+    html = (STATIC / "app.html").read_text()
+    for a, b in (('href="/static/app.css"', 'href="app.css"'), ('<a class="brand" href="/app"', '<a class="brand" href="app.html"'),
                  ('<script src="/static/app.js"></script>',
                   f'<script>window.MB_WHEELS = {json.dumps(wheels)};</script>\n'
                   '<script src="local.js"></script>\n<script src="app.js"></script>')):
         if a not in html:
-            raise RuntimeError(f"index.html changed: can't find {a!r}")
+            raise RuntimeError(f"app.html changed: can't find {a!r}")
         html = html.replace(a, b)
-    (out / "index.html").write_text(html)
+    (out / "app.html").write_text(html)
     print(f"site: {out}  ({n} files in mazebench.zip, {len(wheels)} wheels)")
     return out
 

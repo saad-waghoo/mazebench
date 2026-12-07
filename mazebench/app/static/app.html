@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MazeBench</title>
+<script>   // set the theme before first paint (no flash)
+  document.documentElement.dataset.theme = localStorage.getItem("mb-theme") ||
+    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;500&family=Funnel+Sans:ital,wght@0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232456D6'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-family='Helvetica,Arial,sans-serif' font-weight='500' font-size='19' fill='%23FFFFFF'%3EM%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div class="wrap">
+  <div class="ears">
+    <span class="tag">Robots learning mazes, checked against the perfect route</span>
+    <div class="toggles">
+      <div class="txtswitch" role="group" aria-label="Level of detail"><button data-view="simple" aria-pressed="true">Simple</button><span aria-hidden="true">/</span><button data-view="detailed" aria-pressed="false">Detailed</button></div>
+      <div class="txtswitch" role="group" aria-label="Theme"><button data-theme-btn="light" aria-pressed="true">Day</button><span aria-hidden="true">/</span><button data-theme-btn="dark" aria-pressed="false">Night</button></div>
+    </div>
+  </div>
+  <header class="mast">
+    <a class="brand" href="/app" title="Back to the start"><h1>MazeBench</h1></a>
+    <p>Put a few robots in a maze they have never seen. See who learns the way to the goal.</p>
+  </header>
+  <nav class="sections" aria-label="Sections"><a href="#maze-sec">The maze</a><a href="#side">The robots</a><a href="#results" id="navResults" hidden>How they did</a></nav>
+
+  <div class="page">
+    <!-- ===================================================== maze -->
+    <section class="maze-col" id="maze-sec" aria-label="Maze board">
+      <p class="kicker">The maze <span class="mono detail-only" id="mazeFacts"></span></p>
+      <h2 class="head" id="mazeTitle">Loading…</h2>
+      <p class="deck" id="mazeSub"></p>
+      <div class="boardtools">
+        <div class="layers" role="group" aria-label="What the board shows">
+          <button data-layer="routes" aria-pressed="true">Routes</button><button data-layer="moves" aria-pressed="false">Moves</button><button data-layer="value" aria-pressed="false">Heat map</button><button data-layer="replay" aria-pressed="false">Replay</button>
+        </div>
+        <div class="inspect" id="inspect" hidden>
+          <label for="inspectAlgo">Showing</label>
+          <select id="inspectAlgo"></select>
+          <select id="inspectSeed" aria-label="Which try"></select>
+        </div>
+      </div>
+      <svg id="maze" role="img" aria-label="The maze"></svg>
+      <div class="legend" id="key"></div>
+      <p class="caption" id="hint"></p>
+      <div class="readout detail-only" id="readout"></div>
+    </section>
+
+    <!-- ===================================================== controls -->
+    <aside class="side" id="side" aria-label="Controls">
+      <div class="box">
+        <p class="kicker">Choose a maze</p>
+        <div class="tabsline" role="group" aria-label="Where the maze comes from" id="modes">
+          <button data-mode="pick" aria-pressed="true">Examples</button><button data-mode="make" aria-pressed="false">Make one</button><button data-mode="draw" aria-pressed="false">Draw</button><button data-mode="upload" aria-pressed="false">Upload</button>
+        </div>
+        <div data-pane="pick"><ol class="mazes" id="thumbs"></ol></div>
+        <div data-pane="make" hidden>
+          <div class="rowf"><label for="gSize">Size</label><input id="gSize" type="number" value="12" min="5"></div>
+          <div class="rowf"><label for="gTraps">Traps</label><input id="gTraps" type="number" value="2" min="0" max="8"></div>
+          <div class="rowf"><label for="gSeed">Maze number</label><input id="gSeed" type="number" value="3" min="0"></div>
+          <div class="rowf detail-only"><label for="gDensity">Wall density <span class="mono">wall_density</span></label><input id="gDensity" type="number" value="0.35" min="0" max="0.6" step="0.05"></div>
+          <div class="rowf detail-only"><label for="gAlg">Carving <span class="mono">algorithm</span></label><select id="gAlg"><option value="backtracker">backtracker</option><option value="prim">prim</option></select></div>
+          <div class="btnrow"><button class="btn" id="gDice">Surprise me</button><button class="btn solid" id="gMake">Make it</button></div>
+        </div>
+        <div data-pane="draw" hidden>
+          <div class="circle-pick pens" role="group" aria-label="Pen" id="brushes">
+            <button data-brush="#" aria-pressed="true">wall</button><button data-brush="." aria-pressed="false">floor</button><button data-brush="T" aria-pressed="false">trap</button><button data-brush="G" aria-pressed="false">goal</button><button data-brush="S" aria-pressed="false">start</button>
+          </div>
+          <p class="note">Pick a pen, then click or drag across the squares on the maze.</p>
+          <div class="rowf"><label for="bRows">Rows × columns</label><span><input id="bRows" type="number" value="8" min="3" class="short"> × <input id="bCols" type="number" value="8" min="3" class="short"></span></div>
+          <div class="btnrow"><button class="btn" id="bBlank">Start from an empty grid</button></div>
+        </div>
+        <div data-pane="upload" hidden>
+          <label class="drop" id="drop"><input type="file" id="upFile" accept=".txt,.json,.csv,.maze">Drop a .txt, .json or .csv maze here, or <u>choose a file</u>.</label>
+          <p class="note">Text mazes use <span class="mono">S</span> start, <span class="mono">G</span> goal, <span class="mono">T</span> trap, <span class="mono">#</span> wall, <span class="mono">.</span> floor. JSON can also set rewards, slip, costs and several goals.</p>
+        </div>
+        <div class="verdict" id="status" role="status" aria-live="polite"></div>
+        <details class="editor">
+          <summary>Edit as text or JSON</summary>
+          <textarea id="editor" spellcheck="false" aria-label="Maze source"></textarea>
+          <p><span class="mono">S</span> start · <span class="mono">G</span> goal · <span class="mono">T</span> trap · <span class="mono">#</span> wall · <span class="mono">.</span> floor</p>
+        </details>
+      </div>
+
+      <div class="box">
+        <p class="kicker">The robots <span class="count" id="nsel"></span></p>
+        <div id="learners"></div>
+        <p class="morelinks"><button id="moreBtn"></button><span id="presets"></span></p>
+      </div>
+
+      <div class="box">
+        <p class="kicker">Ground rules</p>
+        <div class="rule">
+          <div class="rowf tight"><span class="q">Tries each<span class="mono detail-only">seeds</span></span>
+            <span class="stepper"><button id="seedMinus" aria-label="Fewer tries">−</button><span id="seedVal">3</span><button id="seedPlus" aria-label="More tries">+</button></span></div>
+          <p>Every try starts from scratch. More tries give a fairer result.</p>
+        </div>
+        <div class="rule">
+          <span class="q">Practice time<span class="mono detail-only">train_steps</span></span>
+          <div class="circle-pick" id="practice"></div>
+          <div class="rowf detail-only"><label for="envSteps">Exact steps per try</label><input id="envSteps" type="number" step="1000" min="1000"></div>
+        </div>
+        <div class="rule">
+          <div class="rowf tight"><span class="q">How slippery is the floor?<span class="mono detail-only">slip_p</span></span><span class="num" id="slipVal">0.00</span></div>
+          <input type="range" id="slip" min="0" max="0.5" step="0.05" value="0" aria-label="Slippery floor">
+          <div class="ticks"><span>dry</span><span>damp</span><span>wet</span><span>icy</span></div>
+          <p id="slipNote">On a slippery floor a step can slide sideways, so routes that keep away from traps pay off.</p>
+        </div>
+        <label class="check detail-only"><input type="checkbox" id="tuned" checked> Use settings tuned on practice mazes <span class="mono">tuned_params</span></label>
+        <p class="limits detail-only" id="limits"></p>
+      </div>
+
+      <div class="box go">
+        <button class="start" id="start"><span>Start training</span><span aria-hidden="true">→</span></button>
+        <p class="gonote" id="goNote" aria-live="polite"></p>
+        <div class="errbox" id="runError" role="alert" hidden></div>
+        <div class="racecard" id="lanes"></div>
+        <pre class="log detail-only" id="log" hidden></pre>
+      </div>
+    </aside>
+
+    <!-- ===================================================== results -->
+    <section class="results" id="results" aria-label="Results" hidden>
+      <p class="stale" id="stale" hidden>These results are for the maze as it was when you pressed Start. Train again to see results for the current maze.</p>
+      <p class="kicker">How they did</p>
+      <h2 class="head" id="headTitle"></h2>
+      <p class="deck" id="headText"></p>
+      <div class="report" id="facts"></div>
+
+      <div class="subhead"><h3>Standings</h3><p>Ranked by how reliably each robot reaches the goal, then by its route.</p></div>
+      <div class="tablewrap"><table class="standings" id="ranking"></table></div>
+      <p class="tnote simple-only" id="rankNote"></p>
+      <div class="tablewrap detail-only"><table class="tech" id="tech"></table></div>
+      <p class="tnote detail-only" id="techNote"></p>
+
+      <div class="subhead"><h3>Learning curves</h3><p id="curveNote"></p></div>
+      <div class="figs">
+        <figure><svg id="cSuccess" role="img" aria-label="Success probability over training"></svg><figcaption><b>Fig. 1</b>Chance of reaching the goal, by steps of practice.</figcaption></figure>
+        <figure><svg id="cRegret" role="img" aria-label="Regret over training"></svg><figcaption><b>Fig. 2</b>Distance from perfect play (regret: reward lost against the best possible play), by steps of practice. Lower is better.</figcaption></figure>
+      </div>
+
+      <div class="subhead"><h3>What the robot thinks</h3><p>A bigger dot means the robot expects to reach the goal sooner from that square.</p></div>
+      <div class="figs">
+        <figure><svg id="vLearned" role="img" aria-label="Learned values"></svg><p class="empty" id="vLearnedEmpty" hidden>This robot keeps no value table to show.</p><figcaption><b>Fig. 3</b><span id="vLearnedTitle"></span></figcaption></figure>
+        <figure><svg id="vOpt" role="img" aria-label="Optimal values"></svg><figcaption><b>Fig. 4</b>The perfect player's map: exact values from value iteration, using the full map.</figcaption></figure>
+      </div>
+
+      <div class="takehome"><b>Take it home</b><a id="dlZip" download>Full report (.zip)</a><span>tables, charts, every number</span><a id="dlPolicy" download>Best robot's moves (.json)</a><span>its choice in every square</span></div>
+    </section>
+  </div>
+  <footer>A* and value iteration give the exact answers. The robots only get to learn by trial and error.</footer>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -75,7 +75,11 @@ def create_app(local: Optional[bool] = None, limits: Optional[dict] = None) -> F
 
     @app.get("/")
     def index():
-        return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
+        return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})   # the landing page
+
+    @app.get("/app")
+    def app_page():
+        return FileResponse(STATIC / "app.html", headers={"Cache-Control": "no-cache"})
 
     @app.get("/api/config")
     def config():

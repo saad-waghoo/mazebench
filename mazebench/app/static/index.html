@@ -1,159 +1,389 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-buttons="tonal" data-motion>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MazeBench</title>
-<script>   // set the theme before first paint (no flash)
-  document.documentElement.dataset.theme = localStorage.getItem("mb-theme") ||
-    (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MazeBench: a reinforcement learning benchmark on mazes you choose</title>
+<meta name="description" content="Upload or draw a maze. MazeBench computes the exact best route, trains up to nine reinforcement learning agents and scores each one against it.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MazeBench: a reinforcement learning benchmark on mazes you choose">
+<meta property="og:description" content="Learning agents scored exactly against the perfect route, in your browser.">
+<meta property="og:image" content="/static/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#dfdedb">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,800;1,6..72,400;1,6..72,600&family=Libre+Franklin:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23171614'/%3E%3Ctext x='16' y='25' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='25' fill='%23F6F2E8'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400..700&family=Funnel+Sans:wght@400..600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/assets/system.css">
+<link rel="stylesheet" href="/static/assets/ui/cards.css">
+<link rel="stylesheet" href="/static/assets/motion/motion.css">
+<link rel="stylesheet" href="/static/assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="/static/assets/layout/layout.css">
+<link rel="stylesheet" href="/static/assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #dfdedb; --p-surface: #d3d2ce; --p-ink: #26251e; --p-muted: #5a5850;
+  --p-accent: #2456d6; --p-accent-ink: #ffffff; --p-action: #2456d6; --p-action-ink: #ffffff;
+  --p-inv-bg: #26251e; --p-inv-surface: #313029; --p-inv-ink: #dfdedb; --p-inv-muted: #9e9d99;
+  --p-inv-accent: #dfdedb; --p-inv-accent-ink: #26251e; --p-inv-action: #dfdedb; --p-inv-action-ink: #26251e;
+  --font-display: "Funnel Display", system-ui, sans-serif;
+  --font-text: "Funnel Sans", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --ly-scale: 0.98;
+}
+</style>
+<link rel="stylesheet" href="/static/assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="/static/assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="/static/assets/moments/moments.js">
+<link rel="modulepreload" href="/static/assets/moments/lib.js">
+<link rel="modulepreload" href="/static/assets/moments/iris-opens/moment.js">
+<style>
+  /* page CSS: only inside visuals (the hero window, the standings bars, the two tables) */
+
+  /* the hero window: the app itself, on the original lab maze */
+  .mb-win { background: #f4f3f0; color: #26251e; border-radius: 6px; overflow: hidden; font: 400 14px/1.45 var(--font-text);
+    box-shadow: 0 0 0 1px rgb(38 37 30 / .14), 0 30px 70px -34px rgb(38 37 30 / .55); text-align: left; }
+  .mb-win__bar { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px; border-bottom: 1px solid #dcdad4; font-size: 13px; color: #5a5850; }
+  .mb-win__bar b { color: #26251e; font-weight: 500; }
+  .mb-win__bar .sp { flex: 1; }
+  .mb-win__dots { display: flex; gap: 6px; } .mb-win__dots i { width: 10px; height: 10px; border-radius: 50%; background: #d3d2ce; }
+  .mb-win__body { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: 28px; padding: 24px 28px; align-items: start; }
+  .mb-maze { display: block; width: 100%; max-width: 330px; margin: 0 auto; height: auto; background: #f4f3f0; outline: 2px solid #26251e; outline-offset: 0; }
+  .mb-maze .w { fill: #26251e; }
+  .mb-maze .t { fill: #c23a22; }
+  .mb-maze .g { fill: #2e7a49; }
+  .mb-maze .s { fill: none; stroke: #26251e; stroke-width: 2.5; }
+  .mb-maze .route { fill: none; stroke: #2456d6; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 1; stroke-dashoffset: 0; }
+  html.m-enter:not(.m-enter-done) .mb-maze .route { stroke-dashoffset: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .mb-maze .route { animation: mb-draw 2.2s cubic-bezier(.45, 0, .2, 1) .5s both; }
+    @keyframes mb-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  }
+  .mb-stand__fact { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid #dcdad4; font-size: 13px; color: #5a5850; }
+  .mb-stand__fact b { display: block; font: 400 30px/1.1 var(--font-display); letter-spacing: -0.02em; color: #26251e; }
+  .mb-stand__head { margin: 0 0 6px; font-size: 13px; color: #5a5850; }
+  .mb-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid #e6e4df; }
+  .mb-row:last-child { border-bottom: 0; }
+  .mb-row span { color: #5a5850; font-size: 12px; }
+  .mb-row b { font-weight: 500; }
+  .mb-row em { font: 400 13px var(--font-mono); font-style: normal; color: #1d47b3; }
+  .hero.hero--centred .hero__lead { color: #3d3c35; }
+  .hero__window .ui-pause:focus-visible { outline-color: #26251e; }
+  @media (max-width: 1023px) {
+    .mb-win__body { grid-template-columns: minmax(0, 1fr); }
+    .mb-stand { display: none; }
+  }
+  @media (max-width: 639px) {
+    .mb-win__body { padding: 16px; gap: 16px; }
+    .mb-win__bar .mb-hide { display: none; }
+  }
+
+  /* standings: steps of practice until each agent's greedy route succeeds 95% of the time */
+  .mb-bars-pad { box-sizing: border-box; flex: 1 1 auto; width: 100%; align-self: stretch; display: grid; align-items: center; padding: 48px max(24px, 50% - 280px); }
+  @media (max-width: 639px) { .mb-bars-pad { padding: 24px 16px; } }
+  .mb-bars { width: 100%; display: grid; gap: 10px; font: 400 14px/1.3 var(--font-text); color: #26251e; }
+  .mb-bar { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .mb-bar b { font-weight: 500; }
+  .mb-bar__t { position: relative; height: 26px; }
+  .mb-bar__t i { position: absolute; inset: 0 auto 0 0; width: var(--v); background: #2456d6; border-radius: 2px; }
+  .mb-bar--net .mb-bar__t i { background: #8a8880; }
+  .mb-bar__t em { position: absolute; top: 50%; translate: 0 -50%; left: calc(var(--v) + 8px); font: 400 13px var(--font-mono); font-style: normal; white-space: nowrap; color: #3d3c35; }
+  .mb-bars__note { margin: 6px 0 0 142px; font-size: 13px; color: #4d4c45; }
+  @media (max-width: 639px) { .mb-bar { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; } .mb-bars__note { margin-left: 0; } }
+
+  /* the generalisation table on the dark band */
+  .mb-table { width: 100%; border-collapse: collapse; font: 400 15px/1.35 var(--font-text); color: var(--ink); }
+  .mb-table th { text-align: left; font-weight: 500; font-size: 13px; color: var(--muted); padding: 0 12px 12px 0; border-bottom: 1px solid color-mix(in oklab, var(--ink) 30%, transparent); }
+  .mb-table td { padding: 15px 12px 15px 0; border-bottom: 1px solid color-mix(in oklab, var(--ink) 14%, transparent); vertical-align: baseline; }
+  .mb-table td.n { font-family: var(--font-mono); font-size: 14px; white-space: nowrap; }
+  .mb-table th:last-child, .mb-table td:last-child { text-align: right; padding-right: 0; }
+  .mb-table tr.is-zero td:last-child { color: #f08a73; }
+  @media (max-width: 639px) { .mb-table .hide-sm { display: none; } .mb-table { font-size: 14px; } }
+
+  /* the reproduction sheet */
+  .mb-win--sheet { align-self: center; }
+  .mb-ok { color: #2e7a49; font-weight: 500; }
+  .mb-sheet { padding: 18px 24px 8px; font: 400 14px/1.35 var(--font-text); }
+  .mb-sheet table { width: 100%; border-collapse: collapse; }
+  .mb-sheet th { text-align: left; font-weight: 500; font-size: 12.5px; color: #5a5850; padding: 0 10px 10px 0; border-bottom: 1px solid #cfcdc6; }
+  .mb-sheet td { padding: 10px 10px 10px 0; border-bottom: 1px solid #e3e1dc; }
+  .mb-sheet tr:last-child td { border-bottom: 0; }
+  .mb-sheet td.n { font: 400 13.5px var(--font-mono); text-align: right; white-space: nowrap; }
+  .mb-sheet th.n { text-align: right; }
+  .mb-sheet td.ok { color: #2e7a49; font-weight: 500; text-align: right; padding-right: 0; }
+  @media (max-width: 639px) { .mb-sheet { padding: 16px; } .mb-sheet .hide-sm { display: none; } }
+
+  .mb-maze--mini { max-width: none; outline-width: 1.5px; }
+  .mb-maze--mini .route { animation: none; stroke-width: 5; }
+  .mb-stack { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+  @media (max-width: 639px) {
+    .mb-desk { display: none !important; }
+    .mb-sheet td { padding-block: 8px; }
+    .hero .pill { display: none; }
+    .closing__links .footer__col { grid-column: span 4; }
+  }
+  @media (max-width: 419px) { .nav:not(.is-open) .nav__bar .nav__actions .btn--primary { padding-inline: 9px; } }
+  @media (max-width: 359px) { .nav__actions .btn--primary { display: none; } }
+  @media (max-width: 1023px) { .mb-wide { display: none !important; } }
+  /* tablets: the results table sits in the middle of its screen, rows given room */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .mb-table td { padding-block: 20px; }
+  }
+  /* a short laptop screen: the standings keep to the rows the window shows whole */
+  @media (min-width: 1024px) and (max-height: 820px) { .mb-row[data-step] { display: none; } }
+  /* the iris panel keeps a clear gutter inside its section */
+  #unseen.mo-io { --mo-gap: clamp(16px, 2vw, 28px); }
+  /* compact diagram: a tile's caption takes its own width under the tile, not the tile's */
+  .dg[data-tier="c"] .dg-node--tile > .dg-cap { width: max-content; max-width: 104px; padding: 2px 6px; border-radius: 3px; background: rgb(244 243 240 / .88); }
+  .mb-cmd { font: 400 15px var(--font-mono); background: var(--surface); padding: 2px 6px; border-radius: 3px; }
+</style>
 </head>
 <body>
-<div class="wrap">
-  <div class="ears">
-    <span class="tag">Robots learning mazes, checked against the perfect route</span>
-    <div class="toggles">
-      <div class="txtswitch" role="group" aria-label="Level of detail"><button data-view="simple" aria-pressed="true">Simple</button><span aria-hidden="true">/</span><button data-view="detailed" aria-pressed="false">Detailed</button></div>
-      <div class="txtswitch" role="group" aria-label="Theme"><button data-theme-btn="light" aria-pressed="true">Day</button><span aria-hidden="true">/</span><button data-theme-btn="dark" aria-pressed="false">Night</button></div>
+<!-- plan: kind software (an RL benchmark people run in the browser). deal: hero centred (has ui); palette stone-blueprint,
+     a drafting table's stone and a blueprint line for mazes drawn as plans; type funnel; radius sharp; nav-mega,
+     footer-columns, close-type, rhythm space, buttons tonal, mark initial; effect fluted-glass in the hero window;
+     moment: iris-opens on #unseen (the dark band) -->
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><span class="mark mark--initial" aria-hidden="true">M</span>MazeBench</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item">
+        <a class="nav__link" href="#how">Benchmark <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">How it works</p>
+              <a href="#how">From maze to scores<span>Validate, solve, train, score</span></a>
+              <a href="#standings">Standings<span>Nine agents on one maze</span></a>
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Results</p>
+              <a href="#unseen">Unseen mazes<span>What a trained network transfers</span></a>
+              <a href="#reproduced">Reproduction<span>The original report, number by number</span></a>
+            </div>
+            <a class="menu-card span-3 start-10" href="/app">
+              <div class="panel" style="--p-h: 180px"><div class="stage stage--fade-br"><div class="at-corner" style="--ax:24px;--ay:24px">
+                <div class="ui mb-mini" style="width:150px"><svg class="mb-maze mb-maze--mini" viewBox="0 0 320 320" aria-hidden="true"><rect class="w" x="64" y="0" width="32" height="32"/><rect class="w" x="256" y="0" width="32" height="32"/><rect class="w" x="32" y="32" width="32" height="32"/><rect class="w" x="64" y="32" width="32" height="32"/><rect class="w" x="128" y="32" width="32" height="32"/><rect class="w" x="160" y="32" width="32" height="32"/><rect class="w" x="192" y="32" width="32" height="32"/><rect class="w" x="256" y="32" width="32" height="32"/><rect class="w" x="128" y="64" width="32" height="32"/><rect class="w" x="256" y="64" width="32" height="32"/><rect class="w" x="32" y="96" width="32" height="32"/><rect class="w" x="64" y="96" width="32" height="32"/><rect class="w" x="96" y="96" width="32" height="32"/><rect class="w" x="128" y="96" width="32" height="32"/><rect class="w" x="192" y="96" width="32" height="32"/><rect class="w" x="192" y="128" width="32" height="32"/><rect class="w" x="256" y="128" width="32" height="32"/><rect class="w" x="32" y="160" width="32" height="32"/><rect class="w" x="64" y="160" width="32" height="32"/><rect class="w" x="96" y="160" width="32" height="32"/><rect class="w" x="128" y="160" width="32" height="32"/><rect class="w" x="192" y="160" width="32" height="32"/><rect class="w" x="256" y="160" width="32" height="32"/><rect class="w" x="32" y="192" width="32" height="32"/><rect class="w" x="192" y="192" width="32" height="32"/><rect class="w" x="256" y="192" width="32" height="32"/><rect class="w" x="32" y="224" width="32" height="32"/><rect class="w" x="96" y="224" width="32" height="32"/><rect class="w" x="128" y="224" width="32" height="32"/><rect class="w" x="160" y="224" width="32" height="32"/><rect class="w" x="192" y="224" width="32" height="32"/><rect class="w" x="256" y="224" width="32" height="32"/><rect class="w" x="32" y="256" width="32" height="32"/><rect class="t" x="262" y="262" width="20" height="20"/><rect class="w" x="96" y="288" width="32" height="32"/><rect class="w" x="128" y="288" width="32" height="32"/><rect class="w" x="160" y="288" width="32" height="32"/><rect class="w" x="192" y="288" width="32" height="32"/><rect class="w" x="256" y="288" width="32" height="32"/><polyline class="route" points="16,16 16,48 16,80 16,112 16,144 48,144 80,144 112,144 144,144 176,144 176,112 176,80 208,80 240,80 240,112 272,112 304,112 304,144 304,176 304,208 304,240 304,272 304,304" pathLength="1"/><circle class="s" cx="16" cy="16" r="9"/><rect class="g" x="295" y="295" width="18" height="18"/></svg></div>
+              </div></div></div>
+              <span class="t-card">Open the maze lab</span>
+              <span class="t-small muted">Runs in your browser, no install</span>
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#unseen">Results</a></div>
+      <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="https://github.com/saad-waghoo/mazebench">GitHub</a>
+      <a class="btn btn--primary" href="/app">Try it in your browser</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#reproduced"><span>27 of 27 numbers reproduced</span><span class="muted">See the check</span></a>
+        <h1 id="hero-h">Benchmark RL agents on any maze</h1>
+        <p class="hero__lead">Upload or draw a maze. MazeBench works out the perfect route, trains up to nine learning agents from scratch, and scores each one exactly against it.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/app">Try it in your browser</a><a class="btn btn--secondary" href="https://github.com/saad-waghoo/mazebench">View the code</a></div>
+      </div>
+      <div class="hero__window" data-fx="fluted-glass" data-fx-seed="11" role="img" aria-label="The MazeBench app on the original 10 by 10 lab maze: the 22-step shortest route drawn through it, beside the agents ranked by how fast they learned it">
+        <div class="ly-piece mb-win" aria-hidden="true">
+          <div class="mb-win__bar"><span class="mb-win__dots"><i></i><i></i><i></i></span><b>MazeBench</b><span class="sp"></span><span class="mb-hide">Original lab maze, 10 × 10, 1 trap</span></div>
+          <div class="mb-win__body">
+            <div class="mb-board"><svg class="mb-maze" viewBox="0 0 320 320" aria-hidden="true"><rect class="w" x="64" y="0" width="32" height="32"/><rect class="w" x="256" y="0" width="32" height="32"/><rect class="w" x="32" y="32" width="32" height="32"/><rect class="w" x="64" y="32" width="32" height="32"/><rect class="w" x="128" y="32" width="32" height="32"/><rect class="w" x="160" y="32" width="32" height="32"/><rect class="w" x="192" y="32" width="32" height="32"/><rect class="w" x="256" y="32" width="32" height="32"/><rect class="w" x="128" y="64" width="32" height="32"/><rect class="w" x="256" y="64" width="32" height="32"/><rect class="w" x="32" y="96" width="32" height="32"/><rect class="w" x="64" y="96" width="32" height="32"/><rect class="w" x="96" y="96" width="32" height="32"/><rect class="w" x="128" y="96" width="32" height="32"/><rect class="w" x="192" y="96" width="32" height="32"/><rect class="w" x="192" y="128" width="32" height="32"/><rect class="w" x="256" y="128" width="32" height="32"/><rect class="w" x="32" y="160" width="32" height="32"/><rect class="w" x="64" y="160" width="32" height="32"/><rect class="w" x="96" y="160" width="32" height="32"/><rect class="w" x="128" y="160" width="32" height="32"/><rect class="w" x="192" y="160" width="32" height="32"/><rect class="w" x="256" y="160" width="32" height="32"/><rect class="w" x="32" y="192" width="32" height="32"/><rect class="w" x="192" y="192" width="32" height="32"/><rect class="w" x="256" y="192" width="32" height="32"/><rect class="w" x="32" y="224" width="32" height="32"/><rect class="w" x="96" y="224" width="32" height="32"/><rect class="w" x="128" y="224" width="32" height="32"/><rect class="w" x="160" y="224" width="32" height="32"/><rect class="w" x="192" y="224" width="32" height="32"/><rect class="w" x="256" y="224" width="32" height="32"/><rect class="w" x="32" y="256" width="32" height="32"/><rect class="t" x="262" y="262" width="20" height="20"/><rect class="w" x="96" y="288" width="32" height="32"/><rect class="w" x="128" y="288" width="32" height="32"/><rect class="w" x="160" y="288" width="32" height="32"/><rect class="w" x="192" y="288" width="32" height="32"/><rect class="w" x="256" y="288" width="32" height="32"/><polyline class="route" points="16,16 16,48 16,80 16,112 16,144 48,144 80,144 112,144 144,144 176,144 176,112 176,80 208,80 240,80 240,112 272,112 304,112 304,144 304,176 304,208 304,240 304,272 304,304" pathLength="1"/><circle class="s" cx="16" cy="16" r="9"/><rect class="g" x="295" y="295" width="18" height="18"/></svg></div>
+            <div class="mb-stand" data-ly-steps="900">
+              <p class="mb-stand__fact"><b>22 steps</b>the shortest safe route, by A*</p>
+              <p class="mb-stand__head">Practice until 95% success</p>
+              <div class="mb-row"><span>1</span><b>Dyna-Q</b><em>2,421</em></div>
+              <div class="mb-row" data-step><span>2</span><b>Q(λ)</b><em>6,136</em></div>
+              <div class="mb-row" data-step><span>3</span><b>Q-learning</b><em>7,093</em></div>
+              <div class="mb-row" data-step><span>4</span><b>SARSA</b><em>9,378</em></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="how-h">From a maze file to an exact benchmark</h2>
+          <p class="t-lead">On a known map, A* finds the shortest route instantly. So MazeBench treats it as the answer key and measures how close learning gets without the map.</p>
+          <ul class="rows mb-desk">
+            <li><span class="rows__name">Validate</span><span class="rows__value">Every problem at once, with positions</span></li>
+            <li><span class="rows__name">Solve exactly</span><span class="rows__value">A* route and value iteration</span></li>
+            <li><span class="rows__name">Train</span><span class="rows__value">Each agent from scratch, many seeds</span></li>
+            <li><span class="rows__name">Score</span><span class="rows__value">Regret, path gap, success odds</span></li>
+          </ul>
+        </div>
+        <div class="frame frame--split frame--lit span-6 start-7">
+          <div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "lanes", "alt": "A maze file goes into MazeBench, which computes the A* route and the value-iteration optimum, and trains the learning agents to score against them.", "input": {"label": "Maze file", "icon": "ui:file-text", "sub": "txt, csv, json"}, "core": {"label": "MazeBench", "icon": "ui:grid-3x3"}, "lanes": [{"label": "A* route", "icon": "ui:route", "done": true, "sub": "Shortest safe path"}, {"label": "Value iteration", "icon": "ui:sigma", "done": true, "sub": "Optimal policy"}, {"label": "9 agents", "icon": "ui:bot", "done": true, "sub": "Scored against both"}]}</script></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="standings" aria-labelledby="std-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="std-h">9 agents, 10 seeds each, one 10 × 10 maze</h2>
+          <p class="t-lead">Steps of practice before each agent's best route reaches the goal 95% of the time, on the original lab maze.</p>
+          <p class="mb-desk">Dyna-Q plans with a model it learns as it goes, so it needs the fewest real steps. The two neural agents did not get there on every seed.</p>
+          <a class="link" href="/app">Run it on your own maze</a>
+        </div>
+        <div class="frame frame--split frame--lit span-6 start-7">
+          <div class="mb-bars-pad">
+            <div class="mb-bars" role="img" aria-label="Steps of practice until 95 percent success: Dyna-Q 2,421; Q lambda 6,136; Q-learning 7,093; SARSA 9,378; Expected SARSA 9,977; SARSA lambda 13,690; Double Q 19,226; Double DQN 15,242 on 6 of 10 seeds; DQN 35,117 on 8 of 10 seeds">
+              <div class="mb-bar" aria-hidden="true"><b>Dyna-Q</b><span class="mb-bar__t" style="--v: 6.9%"><i></i><em>2,421</em></span></div>
+              <div class="mb-bar" aria-hidden="true"><b>Q(λ)</b><span class="mb-bar__t" style="--v: 17.5%"><i></i><em>6,136</em></span></div>
+              <div class="mb-bar" aria-hidden="true"><b>Q-learning</b><span class="mb-bar__t" style="--v: 20.2%"><i></i><em>7,093</em></span></div>
+              <div class="mb-bar" aria-hidden="true"><b>SARSA</b><span class="mb-bar__t" style="--v: 26.7%"><i></i><em>9,378</em></span></div>
+              <div class="mb-bar" aria-hidden="true"><b>Expected SARSA</b><span class="mb-bar__t" style="--v: 28.4%"><i></i><em>9,977</em></span></div>
+              <div class="mb-bar" aria-hidden="true"><b>SARSA(λ)</b><span class="mb-bar__t" style="--v: 39%"><i></i><em>13,690</em></span></div>
+              <div class="mb-bar" aria-hidden="true"><b>Double Q</b><span class="mb-bar__t" style="--v: 54.7%"><i></i><em>19,226</em></span></div>
+              <div class="mb-bar mb-bar--net" aria-hidden="true"><b>Double DQN</b><span class="mb-bar__t" style="--v: 43.4%"><i></i><em>15,242 (6 of 10 seeds)</em></span></div>
+              <div class="mb-bar mb-bar--net" aria-hidden="true"><b>DQN</b><span class="mb-bar__t" style="--v: 66%"><i></i><em>35,117 (8 of 10)</em></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="unseen" data-moment="iris-opens" aria-labelledby="unseen-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="unseen-h">A DQN trained on 1,000 mazes, tested on 50 new ones</h2>
+          <p class="t-lead">It solved none of them without practice. Plain Q-learning, starting from nothing on each new maze, solved every one within 20,000 steps.</p>
+          <p class="mb-desk">The test mazes are 9 × 9 with 2 traps, drawn from seeds the networks never trained on.</p>
+        </div>
+        <div class="span-6 start-7">
+          <table class="mb-table">
+            <thead><tr><th scope="col">Method</th><th scope="col" class="hide-sm">Practice on each maze</th><th scope="col">Success</th></tr></thead>
+            <tbody>
+              <tr><td>A* with the full map</td><td class="n hide-sm">none, it plans</td><td class="n">100%</td></tr>
+              <tr class="is-zero"><td>DQN trained on 10 mazes</td><td class="n hide-sm">0</td><td class="n">0%</td></tr>
+              <tr class="is-zero"><td>DQN trained on 100 mazes</td><td class="n hide-sm">0</td><td class="n">0%</td></tr>
+              <tr class="is-zero"><td>DQN trained on 1,000 mazes</td><td class="n hide-sm">0</td><td class="n">0%</td></tr>
+              <tr><td>Q-learning from scratch</td><td class="n hide-sm">10,000 steps</td><td class="n">94%</td></tr>
+              <tr><td>Q-learning from scratch</td><td class="n hide-sm">20,000 steps</td><td class="n">100%</td></tr>
+              <tr><td>Dyna-Q from scratch</td><td class="n hide-sm">5,000 steps</td><td class="n">100%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="reproduced" aria-labelledby="rep-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="rep-h">27 of 27 numbers from the original report</h2>
+          <p class="t-lead">MazeBench grew out of a team lab project comparing Q-learning and SARSA on one 10 × 10 maze.</p>
+          <p class="mb-desk">The original script is kept unchanged in the repository, and MazeBench reproduces every number its report printed, to the report's precision.</p>
+        </div>
+        <div class="mb-win mb-win--sheet span-6 start-7" data-ui>
+          <div class="mb-win__bar"><span class="mb-win__dots"><i></i><i></i><i></i></span><b>reproduce_report.py</b><span class="sp"></span><span class="mb-ok">27 of 27 match</span></div>
+            <div class="mb-sheet">
+              <table>
+                <thead><tr><th scope="col">Measure</th><th scope="col" class="hide-sm">Agent</th><th scope="col" class="n">Report</th><th scope="col" class="n">MazeBench</th></tr></thead>
+                <tbody>
+                  <tr><td>Shortest route, steps</td><td class="hide-sm">BFS</td><td class="n">22</td><td class="n">22</td></tr>
+                  <tr><td>Last-100 reward, mean</td><td class="hide-sm">Q-learning</td><td class="n">78.5</td><td class="n">78.5</td></tr>
+                  <tr><td>Last-100 reward, spread</td><td class="hide-sm">Q-learning</td><td class="n">0.12</td><td class="n">0.12</td></tr>
+                  <tr><td>Last-100 success, %</td><td class="hide-sm">Q-learning</td><td class="n">100.0</td><td class="n">100.0</td></tr>
+                  <tr><td>Episodes to converge</td><td class="hide-sm">Q-learning</td><td class="n">335</td><td class="n">335</td></tr>
+                  <tr><td>Last-100 reward, mean</td><td class="hide-sm">SARSA</td><td class="n">78.1</td><td class="n">78.1</td></tr>
+                  <tr><td>Last-100 reward, spread</td><td class="hide-sm">SARSA</td><td class="n">0.89</td><td class="n">0.89</td></tr>
+                  <tr><td>Last-100 success, %</td><td class="hide-sm">SARSA</td><td class="n">99.8</td><td class="n">99.8</td></tr>
+                  <tr><td>Episodes to converge</td><td class="hide-sm">SARSA</td><td class="n">337</td><td class="n">337</td></tr>
+                  <tr><td>Seeds on the best route</td><td class="hide-sm">SARSA</td><td class="n">10</td><td class="n">10</td></tr>
+                </tbody>
+              </table>
+            </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-6">
+          <h2 id="faq-h">Questions</h2>
+          <p class="mb-desk mb-wide">About the browser demo and how the benchmark is built.</p>
+          <div class="mb-stack" aria-label="Built with Python, PyTorch, NumPy, FastAPI and Optuna">
+            <span class="ic-tile ic-tile--48"><img class="ic ic-48" src="/static/assets/icons/python.svg" alt="Python" width="48" height="48"></span>
+            <span class="ic-tile ic-tile--48"><img class="ic ic-48" src="/static/assets/icons/pytorch.svg" alt="PyTorch" width="40" height="48"></span>
+            <span class="ic-tile ic-tile--48"><img class="ic ic-48" src="/static/assets/icons/numpy.svg" alt="NumPy" width="44" height="48"></span>
+            <span class="ic-tile ic-tile--48"><img class="ic ic-48" src="/static/assets/icons/fastapi.svg" alt="FastAPI" width="48" height="48"></span>
+            <span class="ic-tile ic-tile--48"><img class="ic ic-48" src="/static/assets/icons/optuna.svg" alt="Optuna" width="48" height="48"></span>
+          </div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Does the benchmark run in my browser?</h3><p>Yes. The page runs MazeBench's own Python with Pyodide, so seven tabular agents train on your machine. DQN and Double DQN need PyTorch, which runs in a local install.</p></div>
+          <div class="faq__item"><h3>Is reinforcement learning better than A* here?</h3><p>No. On a known map A* finds the shortest route at once. MazeBench uses it and value iteration as the answer key and measures how close learning gets without the map.</p></div>
+          <div class="faq__item mb-desk"><h3>How exact are the 9 agents' scores?</h3><p>Each agent's best route is scored from the maze's model, not by sampling, over at least 10 seeds, with 95% bootstrap confidence intervals.</p></div>
+          <div class="faq__item"><h3>Which maze files can I upload?</h3><p>Text, CSV or JSON, with five symbols: <span class="mb-cmd">S</span> start, <span class="mb-cmd">G</span> goal, <span class="mb-cmd">T</span> trap, <span class="mb-cmd">#</span> wall and <span class="mb-cmd">.</span> floor. JSON can also set rewards, slip, costs and several goals.</p></div>
+          <div class="faq__item mb-desk"><h3>Can I run the benchmark locally?</h3><p>Install the repository, then <span class="mb-cmd">mazebench app</span> opens the same page with all nine agents. Set <span class="mb-cmd">MAZEBENCH_LOCAL=1</span> to lift the demo limits.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Run the benchmark on your own maze</h2>
+        <p>Seven agents train in the page, with nothing to install.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="/app">Try it in your browser<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top">MazeBench</a>
+          <p class="footer__lede mb-desk">A reinforcement learning benchmark, scored against the exact answer.</p>
+        </div>
+        <div class="span-2 footer__col mb-desk"><h3>Benchmark</h3><ul><li><a href="#how">How it works</a></li><li><a href="#standings">Standings</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Results</h3><ul><li><a href="#unseen">Unseen mazes</a></li><li><a href="#reproduced">Reproduction</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Use it</h3><ul><li><a href="/app">Maze lab</a></li><li><a href="#faq">Questions</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/saad-waghoo/mazebench">GitHub</a></li><li><a href="https://github.com/saad-waghoo/mazebench/blob/main/results/REPORT.md">Full report</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 MazeBench. Product names and logos are trademarks of their owners.</span>
+        <div class="socials"></div>
+      </div>
     </div>
   </div>
-  <header class="mast">
-    <a class="brand" href="/" title="Back to the start"><h1>MazeBench</h1></a>
-    <p>Put a few robots in a maze they have never seen. See who learns the way to the goal.</p>
-  </header>
-  <nav class="sections" aria-label="Sections"><a href="#maze-sec">The maze</a><a href="#side">The robots</a><a href="#results" id="navResults" hidden>How they did</a></nav>
-
-  <div class="page">
-    <!-- ===================================================== maze -->
-    <section class="maze-col" id="maze-sec" aria-label="Maze board">
-      <p class="kicker">The maze <span class="mono detail-only" id="mazeFacts"></span></p>
-      <h2 class="head" id="mazeTitle">Loading…</h2>
-      <p class="deck" id="mazeSub"></p>
-      <div class="boardtools">
-        <div class="layers" role="group" aria-label="What the board shows">
-          <button data-layer="routes" aria-pressed="true">Routes</button><button data-layer="moves" aria-pressed="false">Moves</button><button data-layer="value" aria-pressed="false">Heat map</button><button data-layer="replay" aria-pressed="false">Replay</button>
-        </div>
-        <div class="inspect" id="inspect" hidden>
-          <label for="inspectAlgo">Showing</label>
-          <select id="inspectAlgo"></select>
-          <select id="inspectSeed" aria-label="Which try"></select>
-        </div>
-      </div>
-      <svg id="maze" role="img" aria-label="The maze"></svg>
-      <div class="legend" id="key"></div>
-      <p class="caption" id="hint"></p>
-      <div class="readout detail-only" id="readout"></div>
-    </section>
-
-    <!-- ===================================================== controls -->
-    <aside class="side" id="side" aria-label="Controls">
-      <div class="box">
-        <p class="kicker">Choose a maze</p>
-        <div class="tabsline" role="group" aria-label="Where the maze comes from" id="modes">
-          <button data-mode="pick" aria-pressed="true">Examples</button><button data-mode="make" aria-pressed="false">Make one</button><button data-mode="draw" aria-pressed="false">Draw</button><button data-mode="upload" aria-pressed="false">Upload</button>
-        </div>
-        <div data-pane="pick"><ol class="mazes" id="thumbs"></ol></div>
-        <div data-pane="make" hidden>
-          <div class="rowf"><label for="gSize">Size</label><input id="gSize" type="number" value="12" min="5"></div>
-          <div class="rowf"><label for="gTraps">Traps</label><input id="gTraps" type="number" value="2" min="0" max="8"></div>
-          <div class="rowf"><label for="gSeed">Maze number</label><input id="gSeed" type="number" value="3" min="0"></div>
-          <div class="rowf detail-only"><label for="gDensity">Wall density <span class="mono">wall_density</span></label><input id="gDensity" type="number" value="0.35" min="0" max="0.6" step="0.05"></div>
-          <div class="rowf detail-only"><label for="gAlg">Carving <span class="mono">algorithm</span></label><select id="gAlg"><option value="backtracker">backtracker</option><option value="prim">prim</option></select></div>
-          <div class="btnrow"><button class="btn" id="gDice">Surprise me</button><button class="btn solid" id="gMake">Make it</button></div>
-        </div>
-        <div data-pane="draw" hidden>
-          <div class="circle-pick pens" role="group" aria-label="Pen" id="brushes">
-            <button data-brush="#" aria-pressed="true">wall</button><button data-brush="." aria-pressed="false">floor</button><button data-brush="T" aria-pressed="false">trap</button><button data-brush="G" aria-pressed="false">goal</button><button data-brush="S" aria-pressed="false">start</button>
-          </div>
-          <p class="note">Pick a pen, then click or drag across the squares on the maze.</p>
-          <div class="rowf"><label for="bRows">Rows × columns</label><span><input id="bRows" type="number" value="8" min="3" class="short"> × <input id="bCols" type="number" value="8" min="3" class="short"></span></div>
-          <div class="btnrow"><button class="btn" id="bBlank">Start from an empty grid</button></div>
-        </div>
-        <div data-pane="upload" hidden>
-          <label class="drop" id="drop"><input type="file" id="upFile" accept=".txt,.json,.csv,.maze">Drop a .txt, .json or .csv maze here, or <u>choose a file</u>.</label>
-          <p class="note">Text mazes use <span class="mono">S</span> start, <span class="mono">G</span> goal, <span class="mono">T</span> trap, <span class="mono">#</span> wall, <span class="mono">.</span> floor. JSON can also set rewards, slip, costs and several goals.</p>
-        </div>
-        <div class="verdict" id="status" role="status" aria-live="polite"></div>
-        <details class="editor">
-          <summary>Edit as text or JSON</summary>
-          <textarea id="editor" spellcheck="false" aria-label="Maze source"></textarea>
-          <p><span class="mono">S</span> start · <span class="mono">G</span> goal · <span class="mono">T</span> trap · <span class="mono">#</span> wall · <span class="mono">.</span> floor</p>
-        </details>
-      </div>
-
-      <div class="box">
-        <p class="kicker">The robots <span class="count" id="nsel"></span></p>
-        <div id="learners"></div>
-        <p class="morelinks"><button id="moreBtn"></button><span id="presets"></span></p>
-      </div>
-
-      <div class="box">
-        <p class="kicker">Ground rules</p>
-        <div class="rule">
-          <div class="rowf tight"><span class="q">Tries each<span class="mono detail-only">seeds</span></span>
-            <span class="stepper"><button id="seedMinus" aria-label="Fewer tries">−</button><span id="seedVal">3</span><button id="seedPlus" aria-label="More tries">+</button></span></div>
-          <p>Every try starts from scratch. More tries give a fairer result.</p>
-        </div>
-        <div class="rule">
-          <span class="q">Practice time<span class="mono detail-only">train_steps</span></span>
-          <div class="circle-pick" id="practice"></div>
-          <div class="rowf detail-only"><label for="envSteps">Exact steps per try</label><input id="envSteps" type="number" step="1000" min="1000"></div>
-        </div>
-        <div class="rule">
-          <div class="rowf tight"><span class="q">How slippery is the floor?<span class="mono detail-only">slip_p</span></span><span class="num" id="slipVal">0.00</span></div>
-          <input type="range" id="slip" min="0" max="0.5" step="0.05" value="0" aria-label="Slippery floor">
-          <div class="ticks"><span>dry</span><span>damp</span><span>wet</span><span>icy</span></div>
-          <p id="slipNote">On a slippery floor a step can slide sideways, so routes that keep away from traps pay off.</p>
-        </div>
-        <label class="check detail-only"><input type="checkbox" id="tuned" checked> Use settings tuned on practice mazes <span class="mono">tuned_params</span></label>
-        <p class="limits detail-only" id="limits"></p>
-      </div>
-
-      <div class="box go">
-        <button class="start" id="start"><span>Start training</span><span aria-hidden="true">→</span></button>
-        <p class="gonote" id="goNote" aria-live="polite"></p>
-        <div class="errbox" id="runError" role="alert" hidden></div>
-        <div class="racecard" id="lanes"></div>
-        <pre class="log detail-only" id="log" hidden></pre>
-      </div>
-    </aside>
-
-    <!-- ===================================================== results -->
-    <section class="results" id="results" aria-label="Results" hidden>
-      <p class="stale" id="stale" hidden>These results are for the maze as it was when you pressed Start. Train again to see results for the current maze.</p>
-      <p class="kicker">How they did</p>
-      <h2 class="head" id="headTitle"></h2>
-      <p class="deck" id="headText"></p>
-      <div class="report" id="facts"></div>
-
-      <div class="subhead"><h3>Standings</h3><p>Ranked by how reliably each robot reaches the goal, then by its route.</p></div>
-      <div class="tablewrap"><table class="standings" id="ranking"></table></div>
-      <p class="tnote simple-only" id="rankNote"></p>
-      <div class="tablewrap detail-only"><table class="tech" id="tech"></table></div>
-      <p class="tnote detail-only" id="techNote"></p>
-
-      <div class="subhead"><h3>Learning curves</h3><p id="curveNote"></p></div>
-      <div class="figs">
-        <figure><svg id="cSuccess" role="img" aria-label="Success probability over training"></svg><figcaption><b>Fig. 1</b>Chance of reaching the goal, by steps of practice.</figcaption></figure>
-        <figure><svg id="cRegret" role="img" aria-label="Regret over training"></svg><figcaption><b>Fig. 2</b>Distance from perfect play (regret: reward lost against the best possible play), by steps of practice. Lower is better.</figcaption></figure>
-      </div>
-
-      <div class="subhead"><h3>What the robot thinks</h3><p>A bigger dot means the robot expects to reach the goal sooner from that square.</p></div>
-      <div class="figs">
-        <figure><svg id="vLearned" role="img" aria-label="Learned values"></svg><p class="empty" id="vLearnedEmpty" hidden>This robot keeps no value table to show.</p><figcaption><b>Fig. 3</b><span id="vLearnedTitle"></span></figcaption></figure>
-        <figure><svg id="vOpt" role="img" aria-label="Optimal values"></svg><figcaption><b>Fig. 4</b>The perfect player's map: exact values from value iteration, using the full map.</figcaption></figure>
-      </div>
-
-      <div class="takehome"><b>Take it home</b><a id="dlZip" download>Full report (.zip)</a><span>tables, charts, every number</span><a id="dlPolicy" download>Best robot's moves (.json)</a><span>its choice in every square</span></div>
-    </section>
-  </div>
-  <footer>A* and value iteration give the exact answers. The robots only get to learn by trial and error.</footer>
-</div>
-<script src="/static/app.js"></script>
+</footer>
+<script type="module" src="/static/assets/system.js"></script>
+<script type="module" src="/static/assets/motion/motion.js"></script>
+<script type="module" src="/static/assets/layout/layout.js"></script>
+<script type="module" src="/static/assets/diagrams/mount.js"></script>
 </body>
 </html>

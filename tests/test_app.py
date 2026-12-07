@@ -27,7 +27,8 @@ def wait(client, job_id, timeout=120):
 
 
 def test_page_and_config(client):
-    assert "MazeBench" in client.get("/").text
+    assert "MazeBench" in client.get("/").text                     # the landing page
+    assert 'id="maze"' in client.get("/app").text                  # the app
     assert client.get("/static/app.js").status_code == 200
     cfg = client.get("/api/config").json()
     assert cfg["examples"][0]["file"] == "original.txt" and len(cfg["examples"]) == 6

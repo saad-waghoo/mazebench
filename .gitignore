@@ -11,3 +11,6 @@ results/**/*.pt
 *.db
 results/_logs/
 site/
+
+# Design checker state (taste skill)
+.taste-skill/
